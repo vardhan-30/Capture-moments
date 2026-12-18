@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" width="800" height="540">
+  <defs>
+    <linearGradient id="g1_4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1B243B"/>
+      <stop offset="100%" stop-color="#0B101C"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="540" fill="url(#g1_4)"/>
+  <rect x="28" y="28" width="744" height="484" fill="none" stroke="#F4F1EA" stroke-opacity="0.22" stroke-width="1.5"/>
+  <circle cx="421" cy="307" r="99" fill="#8FA6CB" fill-opacity="0.28"/>
+  <circle cx="421" cy="307" r="75" fill="none" stroke="#F4F1EA" stroke-opacity="0.55" stroke-width="2"/>
+  <line x1="60" y1="430" x2="740" y2="430" stroke="#F4F1EA" stroke-opacity="0.25" stroke-width="1"/>
+  <text x="60" y="74" fill="#F4F1EA" fill-opacity="0.72" font-family="sans-serif" font-size="14" letter-spacing="3">MARCUS VANCE · PLATE 04</text>
+  <text x="60" y="472" fill="#F4F1EA" font-family="Georgia, serif" font-size="26">Architectural Framing</text>
+  <text x="60" y="498" fill="#F4F1EA" fill-opacity="0.65" font-family="sans-serif" font-size="13">Mumbai · Illustrative Documentary Sample (ph-marcus-vance)</text>
+</svg>

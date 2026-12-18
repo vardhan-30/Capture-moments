@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Studio Profile &amp; Equipment — CaptureMoments{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">Photographer Studio</p>
+                <h1>Profile &amp; Equipment</h1>
+            </div>
+            <a href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id) }}" class="btn btn-secondary">Preview Portfolio</a>
+        </div>
+
+        <nav class="studio-subnav" aria-label="Studio navigation">
+            <a href="{{ url_for('studio_dashboard') }}">Overview</a>
+            <a href="{{ url_for('studio_profile') }}" class="active">Profile &amp; Equipment</a>
+            <a href="{{ url_for('studio_shoots') }}">Shoots &amp; Highlights</a>
+            <a href="{{ url_for('studio_schedule') }}">Availability</a>
+            <a href="{{ url_for('studio_reservations') }}">Reservations</a>
+        </nav>
+
+        <form method="post" action="{{ url_for('studio_profile') }}" enctype="multipart/form-data" class="card" style="padding: 1.75rem; margin-top: 1.5rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="name">Professional Name</label>
+                    <input type="text" id="name" name="name" required value="{{ photographer.name }}">
+                </div>
+                <div class="form-group">
+                    <label for="city">City</label>
+                    <input type="text" id="city" name="city" required value="{{ photographer.city }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="tagline">Tagline</label>
+                <input type="text" id="tagline" name="tagline" value="{{ photographer.tagline | default('') }}">
+            </div>
+
+            <div class="form-group">
+                <label for="bio">Biography</label>
+                <textarea id="bio" name="bio" rows="4">{{ photographer.bio | default('') }}</textarea>
+            </div>
+
+            <div class="grid-3" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="specialties">Specialties (comma-separated)</label>
+                    <input type="text" id="specialties" name="specialties" value="{{ photographer.specialties | join(', ') }}">
+                </div>
+                <div class="form-group">
+                    <label for="session_rate">Starting Price (₹)</label>
+                    <input type="number" id="session_rate" name="session_rate" min="500" value="{{ photographer.session_rate | default(15000) }}">
+                </div>
+                <div class="form-group">
+                    <label for="session_duration_minutes">Duration (minutes)</label>
+                    <input type="number" id="session_duration_minutes" name="session_duration_minutes" min="30" value="{{ photographer.session_duration_minutes | default(90) }}">
+                </div>
+            </div>
+
+            <div class="grid-3" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="experience_years">Years of Experience</label>
+                    <input type="number" id="experience_years" name="experience_years" min="0" value="{{ photographer.experience_years | default(3) }}">
+                </div>
+                <div class="form-group">
+                    <label for="public_email">Public Business Email</label>
+                    <input type="email" id="public_email" name="public_email" value="{{ photographer.public_email | default('') }}">
+                </div>
+                <div class="form-group">
+                    <label for="public_phone">Public Business Phone</label>
+                    <input type="tel" id="public_phone" name="public_phone" value="{{ photographer.public_phone | default('') }}">
+                </div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0;">
+            <h2 style="font-size: 1.35rem; margin-bottom: 1rem;">Camera &amp; Lenses</h2>
+
+            <div class="grid-3" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="camera_model">Camera Body</label>
+                    <input type="text" id="camera_model" name="camera_model" value="{{ photographer.camera_model | default('') }}" placeholder="e.g. Sony A7 IV">
+                </div>
+                <div class="form-group">
+                    <label for="lens_1">Primary Lens</label>
+                    <input type="text" id="lens_1" name="lens_1" value="{{ photographer.lens_1 | default('') }}" placeholder="e.g. 35mm f/1.4 GM">
+                </div>
+                <div class="form-group">
+                    <label for="lens_2">Secondary Lens</label>
+                    <input type="text" id="lens_2" name="lens_2" value="{{ photographer.lens_2 | default('') }}" placeholder="e.g. 85mm f/1.8">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="gear_note">How You Use Your Kit</label>
+                <textarea id="gear_note" name="gear_note" rows="3">{{ photographer.gear_note | default('') }}</textarea>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0;">
+            <h2 style="font-size: 1.35rem; margin-bottom: 1rem;">Portrait &amp; Visibility</h2>
+
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="cover_image">Portrait Image Path / URL</label>
+                    <input type="text" id="cover_image" name="cover_image" value="{{ photographer.cover_image | default('') }}">
+                </div>
+                <div class="form-group">
+                    <label for="cover_upload">Or Upload New Portrait</label>
+                    <input type="file" id="cover_upload" name="cover_upload" accept="image/*">
+                </div>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 0.6rem;">
+                <input type="checkbox" id="is_active" name="is_active" {% if photographer.is_active %}checked{% endif %} style="width: auto;">
+                <label for="is_active" style="margin: 0;">Publish portfolio in Explore directory</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Profile &amp; Equipment</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

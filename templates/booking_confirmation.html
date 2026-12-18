@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed ({{ booking.booking_ref }}) — CaptureMoments{% endblock %}
+
+{% block content %}
+  {% set log_data = booking.notification_log | parse_json %}
+  <section class="section">
+    <div class="container" style="max-width: 760px;">
+      <div class="surface-card" style="border-top: 5px solid var(--burgundy);">
+        <span class="eyebrow" style="color: var(--burgundy);">Reservation Confirmed</span>
+        <h1 style="font-size: 2.25rem; color: var(--burgundy); margin-bottom: 0.45rem;">
+          You Are Booked!
+        </h1>
+        <p style="color: var(--ink-muted); margin-bottom: 1.5rem;">
+          Keep your booking reference handy. You can review this session anytime under My Bookings.
+        </p>
+
+        <div
+          style="
+            background: var(--burgundy);
+            color: var(--cream);
+            border-radius: var(--radius-md);
+            padding: 1.25rem 1.4rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+          "
+        >
+          <div>
+            <div style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85;">
+              Booking Reference
+            </div>
+            <div style="font-family: var(--font-serif); font-size: 1.75rem; font-weight: 700;">
+              {{ booking.booking_ref }}
+            </div>
+          </div>
+          <span class="status-badge status-available">Confirmed</span>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom: 1.25rem;">
+          <div>
+            <div class="slot-date-label">Photographer</div>
+            <div style="font-weight: 600; font-size: 1.08rem;">{{ booking.photographer_name }}</div>
+          </div>
+          <div>
+            <div class="slot-date-label">Session Focus</div>
+            <div style="font-weight: 600; font-size: 1.08rem;">{{ booking.session_type }}</div>
+          </div>
+          <div>
+            <div class="slot-date-label">Date</div>
+            <div style="font-weight: 600; font-size: 1.08rem;">{{ booking.slot_date | human_date }}</div>
+          </div>
+          <div>
+            <div class="slot-date-label">Time ({{ studio_timezone }})</div>
+            <div style="font-weight: 600; font-size: 1.08rem;">
+              {{ booking.start_time | human_time }} – {{ booking.end_time | human_time }}
+            </div>
+          </div>
+          <div>
+            <div class="slot-date-label">Booked Client</div>
+            <div>{{ booking.client_name }} ({{ booking.client_email }})</div>
+          </div>
+          {% if booking.client_phone %}
+            <div>
+              <div class="slot-date-label">Client Phone</div>
+              <div>{{ booking.client_phone }}</div>
+            </div>
+          {% endif %}
+        </div>
+
+        {% if booking.session_notes %}
+          <div style="background: var(--cream-soft); padding: 0.9rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1.25rem;">
+            <div class="slot-date-label">Session Notes</div>
+            <div>{{ booking.session_notes }}</div>
+          </div>
+        {% endif %}
+
+        <div style="border-top: 1px solid var(--border-warm); padding-top: 1.15rem; margin-bottom: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <div>
+              <strong>Email Notification Status:</strong>
+              {% if booking.notification_status == 'simulated' %}
+                <span class="status-badge status-simulated">Simulated Email (Local Mode)</span>
+              {% elif booking.notification_status == 'sent' %}
+                <span class="status-badge status-sent">Sent via Amazon SNS</span>
+              {% elif booking.notification_status == 'partial' %}
+                <span class="status-badge status-partial">Partially Sent (Action Needed)</span>
+              {% else %}
+                <span class="status-badge status-failed">Delivery Failed / Pending Confirmation</span>
+              {% endif %}
+            </div>
+
+            {% if booking.notification_status in ['failed', 'partial', 'pending'] %}
+              <form method="post" action="{{ url_for('retry_booking_notification', booking_id=booking.booking_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline btn-sm">Retry Email Notification</button>
+              </form>
+            {% endif %}
+          </div>
+
+          {% if is_local_mode %}
+            <p class="field-help" style="margin-top: 0.5rem;">
+              Local Mode simulated emails were logged for only <strong>{{ booking.client_email }}</strong> and
+              <strong>{{ booking.photographer_email }}</strong>.
+              <a href="{{ url_for('local_emails') }}">Inspect Simulated Emails</a>.
+            </p>
+          {% elif log_data.get('deliveries') %}
+            <div style="margin-top: 0.65rem; display: grid; gap: 0.35rem; font-size: 0.88rem;">
+              {% for item in log_data.get('deliveries', []) %}
+                <div>
+                  {{ item.role | title }} ({{ item.recipient }}):
+                  <strong>{{ item.status }}</strong>
+                  {% if item.error %} — {{ item.error }}{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <a href="{{ url_for('my_bookings') }}" class="btn btn-primary">Go to My Bookings</a>
+          <a href="{{ url_for('photographers') }}" class="btn btn-outline">Browse Photographers</a>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,31 @@
+<script>
+(function () {
+  const cards = Array.from(document.querySelectorAll(".reveal-card"));
+  if (!cards.length) return;
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (reducedMotion.matches || !("IntersectionObserver" in window)) {
+    cards.forEach(function (card) {
+      card.classList.add("is-visible");
+    });
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
+
+  cards.forEach(function (card) {
+    observer.observe(card);
+  });
+})();
+
+</script>

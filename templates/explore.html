@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from "_macros.html" import photographer_avatar %}
+{% block title %}Explore Photographers — CaptureMoments{% endblock %}
+
+{% block content %}
+  {% if featured_story %}
+  <section class="section-tight" style="padding-bottom: 0;">
+    <div class="container">
+      <article class="card" style="overflow: hidden; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: stretch;">
+        <div style="min-height: 280px; background: #141B2D;">
+          <img
+            src="{{ featured_story.image_url }}"
+            alt="{{ featured_story.title }} by {{ featured_story.photographer_name }}"
+            style="width: 100%; height: 100%; object-fit: cover; display: block;"
+          />
+        </div>
+        <div style="padding: 2rem; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem;">
+          <span class="eyebrow" style="color: var(--burgundy);">Featured Documentary Story</span>
+          <h2 style="font-size: clamp(1.6rem, 3vw, 2.25rem); margin: 0;">{{ featured_story.title }}</h2>
+          <p style="color: var(--ink-muted); margin: 0;">
+            Photographed by <strong>{{ featured_story.photographer_name }}</strong> · {{ featured_story.city }}
+          </p>
+          {% if featured_story.story %}
+            <p style="margin: 0.25rem 0 0.5rem;">{{ featured_story.story }}</p>
+          {% endif %}
+          <div>
+            <a
+              href="{{ url_for('photographer_profile', photographer_id=featured_story.photographer_id) }}#shoot-{{ featured_story.shoot_id }}"
+              class="btn btn-primary"
+            >
+              View this story
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section-tight">
+    <div class="container">
+      <div class="directory-head" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy);">Photography Publication</span>
+          <h1 class="section-title" style="color: var(--burgundy);">Find your photographer</h1>
+          <p class="section-sub">
+            Discover independent photographers across India by style, city, and live session availability.
+          </p>
+        </div>
+        <div class="gallery-counter" aria-live="polite">
+          Showing {{ photographers | length }} of {{ total_count }} photographer{% if total_count != 1 %}s{% endif %}
+        </div>
+      </div>
+
+      <form method="get" action="{{ url_for('explore') }}" class="filter-bar filter-bar-directory">
+        <div class="field">
+          <label for="q">Search name or city</label>
+          <input
+            type="text"
+            id="q"
+            name="q"
+            value="{{ query }}"
+            placeholder="e.g. Bengaluru, Kochi, Ananya"
+          />
+        </div>
+
+        <div class="field">
+          <label for="specialty">Specialty</label>
+          <select id="specialty" name="specialty">
+            <option value="">All Specialties</option>
+            {% for sp in all_specialties %}
+              <option value="{{ sp }}" {% if specialty_filter == sp %}selected{% endif %}>{{ sp }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="availability">Availability</label>
+          <select id="availability" name="availability">
+            <option value="all" {% if availability_filter == 'all' %}selected{% endif %}>All Photographers</option>
+            <option value="available_now" {% if availability_filter == 'available_now' %}selected{% endif %}>Has Open Sessions</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="date">Specific date</label>
+          <input type="date" id="date" name="date" value="{{ date_filter }}" />
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="submit" class="btn btn-primary">Filter</button>
+          {% if query or specialty_filter or date_filter or availability_filter == 'available_now' %}
+            <a href="{{ url_for('explore') }}" class="btn btn-outline">Reset</a>
+          {% endif %}
+        </div>
+      </form>
+
+      {% if photographers %}
+        <div class="magazine-grid">
+          {% for p in photographers %}
+            {% set lead_photo = (p.portfolio_images[0].url if p.portfolio_images else '') or p.cover_image %}
+            <article class="magazine-card reveal-card">
+              <a
+                href="{{ url_for('photographer_profile', photographer_id=p.photographer_id, date=date_filter) }}"
+                class="magazine-photo-wrap"
+                aria-label="Open portfolio of {{ p.name }}"
+              >
+                {% if lead_photo %}
+                  <img
+                    src="{{ lead_photo }}"
+                    alt="Lead portfolio photograph by {{ p.name }}"
+                    style="object-position: center 22%;"
+                  />
+                {% else %}
+                  {{ photographer_avatar(p) }}
+                {% endif %}
+              </a>
+
+              <div class="magazine-body">
+                <div class="card-meta">
+                  <span>{{ p.city }}</span>
+                  <span>From {{ p.session_rate }}</span>
+                </div>
+                <h2 class="magazine-title">
+                  <a
+                    href="{{ url_for('photographer_profile', photographer_id=p.photographer_id, date=date_filter) }}"
+                    style="color: inherit; text-decoration: none;"
+                  >
+                    {{ p.name }}
+                  </a>
+                </h2>
+                <div class="pill-row">
+                  {% for sp in p.specialties[:3] %}
+                    <a
+                      href="{{ url_for('explore', specialty=sp) }}"
+                      class="pill {% if specialty_filter == sp %}pill-active{% endif %}"
+                    >
+                      {{ sp }}
+                    </a>
+                  {% endfor %}
+                </div>
+                <p class="card-tagline">{{ p.tagline }}</p>
+                <p style="font-size: 0.85rem; color: var(--ink-muted); margin: 0.25rem 0 0.5rem;">
+                  <strong>{{ p.rating_summary.label }}</strong>
+                </p>
+
+                <div class="magazine-footer">
+                  <div class="slot-date-label">
+                    {% if p.next_slot %}
+                      Next open: <strong>{{ p.next_slot.slot_date | human_date }}</strong>
+                    {% else %}
+                      No sessions currently available
+                    {% endif %}
+                  </div>
+                  <a
+                    href="{{ url_for('photographer_profile', photographer_id=p.photographer_id, date=date_filter) }}"
+                    class="link-view-portfolio"
+                  >
+                    View portfolio <span class="arrow-shift" aria-hidden="true">&#8594;</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <h3>No photographers matched those filters</h3>
+          <p>Try clearing the search, availability, date, or specialty filter to view all photographers.</p>
+          <a href="{{ url_for('explore') }}" class="btn btn-primary">Reset Filters</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

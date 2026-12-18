@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}{% if photographer %}Edit {{ photographer.name }}{% else %}Add Photographer{% endif %} — Admin Studio{% endblock %}
+
+{% block content %}
+  <section class="section-tight">
+    <div class="container" style="max-width: 780px;">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy);">Admin Studio</span>
+          <h1 class="section-title" style="color: var(--burgundy);">
+            {% if photographer %}Edit {{ photographer.name }}{% else %}Create Photographer Profile{% endif %}
+          </h1>
+        </div>
+        <a href="{{ url_for('admin_photographers') }}" class="btn btn-outline btn-sm">Back to Roster</a>
+      </div>
+
+      <div class="surface-card">
+        <form method="post" enctype="multipart/form-data" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="name">Photographer Name</label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ photographer.name if photographer else '' }}"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="email">Private Notification Email (SNS)</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value="{{ photographer.email if photographer else '' }}"
+                required
+              />
+              <div class="field-help">Used only for private AWS SNS booking alerts (not shown publicly).</div>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="public_email">Public Business Email (optional)</label>
+              <input
+                type="email"
+                id="public_email"
+                name="public_email"
+                value="{{ photographer.public_email if photographer else '' }}"
+                placeholder="hello.studio@example.com"
+              />
+            </div>
+            <div class="field">
+              <label for="public_phone">Public Business Phone (optional)</label>
+              <input
+                type="tel"
+                id="public_phone"
+                name="public_phone"
+                value="{{ photographer.public_phone if photographer else '' }}"
+                placeholder="+91 98450 11223"
+              />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="city">City / Studio Location</label>
+              <input
+                type="text"
+                id="city"
+                name="city"
+                value="{{ photographer.city if photographer else '' }}"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="specialties">Specialties (comma-separated)</label>
+              <input
+                type="text"
+                id="specialties"
+                name="specialties"
+                value="{{ photographer.specialties | join(', ') if photographer else 'Portraits, Editorial' }}"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="session_rate">Session Rate</label>
+              <input
+                type="text"
+                id="session_rate"
+                name="session_rate"
+                value="{{ photographer.session_rate if photographer else '₹7,500 / session' }}"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="session_duration_minutes">Default Duration (minutes)</label>
+              <input
+                type="number"
+                id="session_duration_minutes"
+                name="session_duration_minutes"
+                min="30"
+                max="480"
+                value="{{ photographer.session_duration_minutes if photographer else 90 }}"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="tagline">Short Editorial Tagline</label>
+            <input
+              type="text"
+              id="tagline"
+              name="tagline"
+              value="{{ photographer.tagline if photographer else '' }}"
+              placeholder="Natural-light portraits and warm candid storytelling."
+            />
+          </div>
+
+          <div class="field">
+            <label for="bio">Biography</label>
+            <textarea id="bio" name="bio">{{ photographer.bio if photographer else '' }}</textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="cover_image">Cover Portrait Path or URL (leave blank for avatar)</label>
+              <input
+                type="text"
+                id="cover_image"
+                name="cover_image"
+                value="{{ photographer.cover_image if photographer else preset_images[0] }}"
+                list="preset-image-list"
+              />
+              <datalist id="preset-image-list">
+                {% for img in preset_images %}
+                  <option value="{{ img }}"></option>
+                {% endfor %}
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="cover_upload">Or Upload New Cover Photo</label>
+              <input type="file" id="cover_upload" name="cover_upload" accept=".png,.jpg,.jpeg,.webp" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="portfolio_urls">Portfolio Image URLs (one per line)</label>
+            <textarea id="portfolio_urls" name="portfolio_urls" placeholder="/media/images/ananya-1.jpg">{% if photographer %}{% for item in photographer.portfolio_images %}{{ item.url }}
+{% endfor %}{% endif %}</textarea>
+            <div class="field-help">Leave blank to show an empty portfolio state, or enter one image path/URL per line.</div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-warm); padding-top: 1rem;">
+            <h2 style="font-size: 1.25rem; color: var(--burgundy); margin-bottom: 0.75rem;">
+              Camera &amp; Lenses
+            </h2>
+            <div class="form-row-2" style="margin-bottom: 1rem;">
+              <div class="field">
+                <label for="camera_model">Camera Model</label>
+                <input
+                  type="text"
+                  id="camera_model"
+                  name="camera_model"
+                  value="{{ photographer.camera_model if photographer else '' }}"
+                  placeholder="e.g. Canon EOS R6 Mark II"
+                />
+              </div>
+              <div class="field">
+                <label for="lens_1">Primary Lens</label>
+                <input
+                  type="text"
+                  id="lens_1"
+                  name="lens_1"
+                  value="{{ photographer.lenses[0] if photographer and photographer.lenses|length > 0 else '' }}"
+                  placeholder="e.g. 24–70mm f/2.8"
+                />
+              </div>
+            </div>
+
+            <div class="form-row-2" style="margin-bottom: 1rem;">
+              <div class="field">
+                <label for="lens_2">Second Lens (optional)</label>
+                <input
+                  type="text"
+                  id="lens_2"
+                  name="lens_2"
+                  value="{{ photographer.lenses[1] if photographer and photographer.lenses|length > 1 else '' }}"
+                  placeholder="e.g. 85mm f/1.8"
+                />
+              </div>
+              <div class="field">
+                <label for="gear_note">How They Use This Kit</label>
+                <input
+                  type="text"
+                  id="gear_note"
+                  name="gear_note"
+                  value="{{ photographer.gear_note if photographer else '' }}"
+                  placeholder="Short sentence describing when each lens is used."
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="field" style="display: flex; align-items: center; gap: 0.6rem;">
+            <input
+              type="checkbox"
+              id="is_active"
+              name="is_active"
+              style="width: 20px; min-height: 20px;"
+              {% if not photographer or photographer.is_active %}checked{% endif %}
+            />
+            <label for="is_active" style="margin: 0;">Visible to clients on CaptureMoments</label>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary">
+              {% if photographer %}Save Profile Changes{% else %}Create Photographer{% endif %}
+            </button>
+            <a href="{{ url_for('admin_photographers') }}" class="btn btn-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+{% endblock %}

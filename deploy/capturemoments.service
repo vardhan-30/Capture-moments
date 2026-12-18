@@ -1,0 +1,15 @@
+[Unit]
+Description=CaptureMoments Gunicorn Flask Application
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/opt/capturemoments
+EnvironmentFile=/opt/capturemoments/.env
+ExecStart=/opt/capturemoments/.venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 --access-logfile /opt/capturemoments/logs/access.log --error-logfile /opt/capturemoments/logs/error.log app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

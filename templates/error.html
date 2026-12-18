@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — CaptureMoments{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container" style="max-width: 620px;">
+      <div class="surface-card">
+        <span class="eyebrow" style="color: var(--burgundy);">Error {{ code }}</span>
+        <h1 style="font-size: 2rem; color: var(--burgundy); margin-bottom: 0.6rem;">{{ title }}</h1>
+        <p style="margin-bottom: 1.35rem;">{{ message }}</p>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <a href="{{ url_for('index') }}" class="btn btn-primary">Return Home</a>
+          <a href="{{ url_for('photographers') }}" class="btn btn-outline">Browse Photographers</a>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Photographer Studio — CaptureMoments{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">Photographer Studio</p>
+                <h1>{{ photographer.name }}</h1>
+            </div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id) }}" class="btn btn-secondary">Preview Public Portfolio</a>
+            </div>
+        </div>
+
+        <nav class="studio-subnav" aria-label="Studio navigation">
+            <a href="{{ url_for('studio_dashboard') }}" class="active">Overview</a>
+            <a href="{{ url_for('studio_profile') }}">Profile &amp; Equipment</a>
+            <a href="{{ url_for('studio_shoots') }}">Shoots &amp; Highlights</a>
+            <a href="{{ url_for('studio_schedule') }}">Availability</a>
+            <a href="{{ url_for('studio_reservations') }}">Reservations</a>
+        </nav>
+
+        <div class="grid-3" style="margin-top: 1.5rem; gap: 1.25rem;">
+            <article class="card" style="padding: 1.5rem;">
+                <p class="eyebrow">Portfolio Status</p>
+                <h2 style="font-size: 1.6rem; margin: 0.35rem 0;">
+                    {% if photographer.is_active %}Published{% else %}Draft (Hidden from Explore){% endif %}
+                </h2>
+                <p style="color: var(--muted);">{{ photographer.city }} • {{ photographer.specialties | join(', ') }}</p>
+            </article>
+
+            <article class="card" style="padding: 1.5rem;">
+                <p class="eyebrow">Open Slots</p>
+                <h2 style="font-size: 1.6rem; margin: 0.35rem 0;">{{ open_slot_count }}</h2>
+                <p style="color: var(--muted);"><a href="{{ url_for('studio_schedule') }}">Manage availability →</a></p>
+            </article>
+
+            <article class="card" style="padding: 1.5rem;">
+                <p class="eyebrow">Reservations</p>
+                <h2 style="font-size: 1.6rem; margin: 0.35rem 0;">{{ bookings_count }}</h2>
+                <p style="color: var(--muted);"><a href="{{ url_for('studio_reservations') }}">View reservations →</a></p>
+            </article>
+        </div>
+
+        <div class="card" style="padding: 1.5rem; margin-top: 1.5rem;">
+            <h2 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Quick Checklist</h2>
+            <ul style="list-style: disc; padding-left: 1.25rem; color: var(--muted); line-height: 1.8;">
+                <li>Complete your bio, portrait, and camera &amp; lenses in <a href="{{ url_for('studio_profile') }}">Profile &amp; Equipment</a>.</li>
+                <li>Publish your latest shoot and select your career highlight in <a href="{{ url_for('studio_shoots') }}">Shoots &amp; Highlights</a>.</li>
+                <li>Open future session dates in <a href="{{ url_for('studio_schedule') }}">Availability</a> so clients can book.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+{% endblock %}

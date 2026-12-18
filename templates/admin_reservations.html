@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Reservations — Admin Studio{% endblock %}
+
+{% block content %}
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy);">Admin Studio</span>
+          <h1 class="section-title" style="color: var(--burgundy);">Reservations Tracker</h1>
+          <p class="section-sub">Filter confirmed sessions by date, photographer, or email notification state.</p>
+        </div>
+      </div>
+
+      <div class="admin-subnav">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-sm">Overview</a>
+        <a href="{{ url_for('admin_photographers') }}" class="btn btn-outline btn-sm">Photographers</a>
+        <a href="{{ url_for('admin_schedule') }}" class="btn btn-outline btn-sm">Schedule & Slots</a>
+        <a href="{{ url_for('admin_reservations') }}" class="btn btn-primary btn-sm">Reservations</a>
+      </div>
+
+      <form method="get" action="{{ url_for('admin_reservations') }}" class="filter-bar">
+        <div class="field">
+          <label for="date">Session Date</label>
+          <input type="date" id="date" name="date" value="{{ slot_date }}" />
+        </div>
+
+        <div class="field">
+          <label for="photographer_id">Photographer</label>
+          <select id="photographer_id" name="photographer_id">
+            <option value="">All Photographers</option>
+            {% for p in photographers %}
+              <option value="{{ p.photographer_id }}" {% if p.photographer_id == photographer_id %}selected{% endif %}>
+                {{ p.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="notification_status">Notification Status</label>
+          <select id="notification_status" name="notification_status">
+            <option value="">All Statuses</option>
+            <option value="sent" {% if notification_status == 'sent' %}selected{% endif %}>Sent (AWS SNS)</option>
+            <option value="simulated" {% if notification_status == 'simulated' %}selected{% endif %}>Simulated (Local)</option>
+            <option value="failed" {% if notification_status == 'failed' %}selected{% endif %}>Failed</option>
+            <option value="partial" {% if notification_status == 'partial' %}selected{% endif %}>Partial</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="submit" class="btn btn-primary">Filter</button>
+          {% if slot_date or photographer_id or notification_status %}
+            <a href="{{ url_for('admin_reservations') }}" class="btn btn-outline">Reset</a>
+          {% endif %}
+        </div>
+      </form>
+
+      {% if bookings %}
+        <div class="booking-list">
+          {% for b in bookings %}
+            {% set log_data = b.notification_log | parse_json %}
+            <article class="surface-card">
+              <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                    <span class="booking-ref">{{ b.booking_ref }}</span>
+                    <span class="status-badge status-confirmed">{{ b.status | title }}</span>
+                    {% if b.notification_status == 'simulated' %}
+                      <span class="status-badge status-simulated">Simulated Email</span>
+                    {% elif b.notification_status == 'sent' %}
+                      <span class="status-badge status-sent">SNS Sent</span>
+                    {% else %}
+                      <span class="status-badge status-failed">Email {{ b.notification_status | title }}</span>
+                    {% endif %}
+                  </div>
+                  <div style="font-weight: 600; font-size: 1.08rem;">
+                    {{ b.photographer_name }} · {{ b.slot_date | human_date }} ({{ b.start_time | human_time }} – {{ b.end_time | human_time }})
+                  </div>
+                  <div>
+                    Client: <strong>{{ b.client_name }}</strong> ({{ b.client_email }})
+                    {% if b.client_phone %} · {{ b.client_phone }}{% endif %}
+                  </div>
+                  <div class="slot-date-label">
+                    Focus: {{ b.session_type }}{% if b.session_notes %} · Notes: {{ b.session_notes }}{% endif %}
+                  </div>
+                  {% if log_data.get('deliveries') %}
+                    <div class="field-help">
+                      {% for d in log_data.get('deliveries', []) %}
+                        {{ d.role | title }}: {{ d.status }}{% if d.error %} ({{ d.error }}){% endif %}{% if not loop.last %} | {% endif %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                  <a href="{{ url_for('booking_detail', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">
+                    View
+                  </a>
+                  <form method="post" action="{{ url_for('retry_booking_notification', booking_id=b.booking_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+                    <button type="submit" class="btn btn-primary btn-sm">
+                      {% if b.notification_status in ['failed', 'partial', 'pending'] %}Retry Email{% else %}Resend Email{% endif %}
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <h3>No matching reservations</h3>
+          <p style="margin: 0;">Try clearing your date or photographer filter to see all bookings.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

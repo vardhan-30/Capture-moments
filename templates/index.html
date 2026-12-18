@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CaptureMoments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      min-height: 100dvh;
+      background-color: #141B2D;
+      color: #F4F1EA;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(2.5rem, 6vh, 4.5rem) 1.5rem clamp(2.5rem, 7vh, 4.5rem);
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .entrance-spacer {
+      flex: 1 1 0;
+    }
+
+    .entrance-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1.25rem;
+      perspective: 900px;
+    }
+
+    .aperture-stage {
+      position: relative;
+      width: clamp(76px, 12vw, 100px);
+      height: clamp(76px, 12vw, 100px);
+      display: grid;
+      place-items: center;
+      transform-style: preserve-3d;
+      overflow: hidden;
+      border-radius: 50%;
+    }
+
+    .aperture-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transform-origin: center center;
+    }
+
+    .aperture-blades {
+      transform-origin: 50px 50px;
+    }
+
+    .aperture-bevel-shine {
+      position: absolute;
+      inset: -20%;
+      background: linear-gradient(
+        115deg,
+        transparent 38%,
+        rgba(244, 241, 234, 0.35) 50%,
+        transparent 62%
+      );
+      transform: translateX(-130%);
+      pointer-events: none;
+    }
+
+    /* 2.4s 3D aperture pull-back + blade alignment + bevel shine */
+    .play-intro .aperture-svg {
+      animation: aperturePullBack 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .play-intro .aperture-blades {
+      animation: bladeAlign 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .play-intro .aperture-bevel-shine {
+      animation: bevelShine 0.9s ease-out 1.45s forwards;
+    }
+
+    @keyframes aperturePullBack {
+      0% {
+        transform: translateZ(260px) scale(2.45) rotateX(18deg) rotateZ(-42deg);
+        opacity: 0.92;
+      }
+      65% {
+        transform: translateZ(24px) scale(1.06) rotateX(4deg) rotateZ(-4deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateZ(0) scale(1) rotateX(0deg) rotateZ(0deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes bladeAlign {
+      0% {
+        transform: rotate(-55deg) scale(1.18);
+      }
+      100% {
+        transform: rotate(0deg) scale(1);
+      }
+    }
+
+    @keyframes bevelShine {
+      0% {
+        transform: translateX(-130%);
+      }
+      100% {
+        transform: translateX(130%);
+      }
+    }
+
+    .entrance-title {
+      font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      font-size: clamp(2.65rem, 6.8vw, 4.85rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.015em;
+      color: #F4F1EA;
+    }
+
+    .entrance-bottom {
+      flex: 1 1 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: 100%;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .explore-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-width: 168px;
+      min-height: 50px;
+      padding: 0.85rem 2.1rem;
+      border-radius: 999px;
+      background-color: #F4F1EA;
+      color: #141B2D;
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+      transition: transform 180ms ease, background-color 180ms ease;
+    }
+
+    .explore-btn:hover {
+      background-color: #E8E3D9;
+      transform: translateY(-2px);
+    }
+
+    .explore-btn:focus-visible {
+      outline: 3px solid #F4F1EA;
+      outline-offset: 4px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .play-intro .aperture-svg,
+      .play-intro .aperture-blades,
+      .play-intro .aperture-bevel-shine {
+        animation: none !important;
+        transform: none !important;
+      }
+      .explore-btn {
+        transition: none;
+      }
+      .explore-btn:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="entrance-spacer" aria-hidden="true"></div>
+
+  <main class="entrance-center">
+    <div class="aperture-stage" id="apertureStage" aria-label="CaptureMoments aperture logo">
+      <svg class="aperture-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CaptureMoments aperture-C logo">
+        <circle cx="50" cy="50" r="46" stroke="#F4F1EA" stroke-width="2.5" stroke-opacity="0.35"/>
+        <g class="aperture-blades">
+          <!-- Outer C-shaped aperture ring -->
+          <path d="M 78 28 A 36 36 0 1 0 78 72" stroke="#F4F1EA" stroke-width="10" stroke-linecap="round"/>
+          <!-- Layered shutter blades forming the inner aperture -->
+          <path d="M50 18 L66 30 L50 36 Z" fill="#F4F1EA" fill-opacity="0.9"/>
+          <path d="M22 34 L42 26 L36 44 Z" fill="#F4F1EA" fill-opacity="0.78"/>
+          <path d="M22 66 L36 56 L42 74 Z" fill="#F4F1EA" fill-opacity="0.9"/>
+          <path d="M50 82 L36 70 L50 64 Z" fill="#F4F1EA" fill-opacity="0.78"/>
+        </g>
+        <circle cx="50" cy="50" r="14" stroke="#F4F1EA" stroke-width="2" stroke-opacity="0.5"/>
+      </svg>
+      <div class="aperture-bevel-shine" aria-hidden="true"></div>
+    </div>
+    <h1 class="entrance-title">CaptureMoments</h1>
+  </main>
+
+  <div class="entrance-bottom">
+    <a href="{{ url_for('explore') }}" class="explore-btn">Explore</a>
+  </div>
+
+  <script>
+    (function () {
+      var stage = document.getElementById("apertureStage");
+      if (!stage) return;
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var seen = false;
+      try {
+        seen = sessionStorage.getItem("cm_intro_seen") === "1";
+      } catch (e) {
+        seen = false;
+      }
+      if (!reduced && !seen) {
+        stage.classList.add("play-intro");
+        try {
+          sessionStorage.setItem("cm_intro_seen", "1");
+        } catch (e) {}
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Studio Reservations — CaptureMoments{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">Photographer Studio</p>
+                <h1>Reservations</h1>
+            </div>
+            <a href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id) }}" class="btn btn-secondary">Preview Portfolio</a>
+        </div>
+
+        <nav class="studio-subnav" aria-label="Studio navigation">
+            <a href="{{ url_for('studio_dashboard') }}">Overview</a>
+            <a href="{{ url_for('studio_profile') }}">Profile &amp; Equipment</a>
+            <a href="{{ url_for('studio_shoots') }}">Shoots &amp; Highlights</a>
+            <a href="{{ url_for('studio_schedule') }}">Availability</a>
+            <a href="{{ url_for('studio_reservations') }}" class="active">Reservations</a>
+        </nav>
+
+        <div style="margin-top: 1.5rem; display: grid; gap: 1rem;">
+            {% if bookings %}
+                {% for booking in bookings %}
+                <article class="card" style="padding: 1.35rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                    <div>
+                        <p class="eyebrow">{{ booking.booking_ref }}</p>
+                        <h2 style="font-size: 1.25rem; margin: 0.25rem 0;">{{ booking.client_name }}</h2>
+                        <p style="color: var(--muted);">{{ booking.slot_date }} • {{ booking.start_time }} – {{ booking.end_time }} ({{ booking.timezone | default('IST') }})</p>
+                        {% if booking.session_notes %}
+                        <p style="font-size: 0.88rem; margin-top: 0.25rem;">{{ booking.session_notes }}</p>
+                        {% endif %}
+                    </div>
+                    <div style="text-align: right;">
+                        <span class="badge badge-available">{{ booking.status | default('confirmed') | upper }}</span>
+                        <p style="margin-top: 0.4rem; font-weight: 600;">₹{{ "{:,}".format(booking.session_rate | default(0)) }}</p>
+                    </div>
+                </article>
+                {% endfor %}
+            {% else %}
+                <div class="card" style="padding: 1.5rem;">
+                    <p style="color: var(--muted);">No reservations yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

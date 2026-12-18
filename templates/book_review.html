@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Review & Confirm Session — CaptureMoments{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container">
+      <div class="surface-card form-card" style="max-width: 680px;">
+        <span class="eyebrow" style="color: var(--burgundy);">Step 2 of 2 · Review Reservation</span>
+        <h1 style="font-size: 2.1rem; color: var(--burgundy); margin-bottom: 0.75rem;">
+          Confirm Your Photography Session
+        </h1>
+
+        <div
+          style="
+            background: var(--cream-soft);
+            border: 1px solid var(--border-warm);
+            border-radius: var(--radius-md);
+            padding: 1.15rem;
+            display: grid;
+            grid-template-columns: 96px 1fr;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1.5rem;
+          "
+        >
+          <img
+            src="{{ photographer.cover_image }}"
+            alt="{{ photographer.name }}"
+            style="width: 96px; height: 112px; object-fit: cover; border-radius: var(--radius-sm);"
+          />
+          <div>
+            <div style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--burgundy);">
+              {{ photographer.name }}
+            </div>
+            <div>{{ photographer.city }} · {{ photographer.session_rate }}</div>
+            <div style="font-weight: 600; margin-top: 0.35rem;">
+              {{ slot.slot_date | human_date }} · {{ slot.start_time | human_time }} – {{ slot.end_time | human_time }} ({{ studio_timezone }})
+            </div>
+            {% if slot.notes %}
+              <div class="field-help">{{ slot.notes }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <form
+          method="post"
+          action="{{ url_for('book_session', photographer_id=photographer.photographer_id, slot_id=slot.slot_id) }}"
+          class="form-grid"
+          onsubmit="if(this.dataset.submitting){return false;} this.dataset.submitting='1'; const btn=document.getElementById('confirm-booking-btn'); btn.disabled=true; btn.textContent='Reserving…';"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="submission_token" value="{{ submission_token }}" />
+          {% if selected_equipment %}
+          <input type="hidden" name="selected_equipment" value="{{ selected_equipment }}" />
+          <div style="margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--border-warm); background: var(--cream-light);">
+            <strong>Selected Camera &amp; Kit:</strong> {{ selected_equipment }}
+          </div>
+          {% endif %}
+
+          <div class="form-row-2">
+            <div class="field">
+              <label>Client Name</label>
+              <input type="text" value="{{ current_user.full_name }}" readonly />
+            </div>
+            <div class="field">
+              <label>Client Email</label>
+              <input type="email" value="{{ current_user.email }}" readonly />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="client_phone">Contact Phone</label>
+              <input
+                type="tel"
+                id="client_phone"
+                name="client_phone"
+                value="{{ current_user.phone }}"
+                placeholder="+91 98765 43210"
+              />
+            </div>
+            <div class="field">
+              <label for="session_type">Session Focus</label>
+              <select id="session_type" name="session_type">
+                {% for sp in photographer.specialties %}
+                  <option value="{{ sp }}" {% if selected_session_type == sp %}selected{% endif %}>
+                    {{ sp }}
+                  </option>
+                {% endfor %}
+                <option value="Custom Photography Session">Custom Photography Session</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="session_notes">Session Notes (optional)</label>
+            <textarea
+              id="session_notes"
+              name="session_notes"
+              placeholder="Location ideas, people joining, outfit vibe, or special requests..."
+            >{{ session_notes }}</textarea>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+            <button id="confirm-booking-btn" type="submit" class="btn btn-primary">
+              Confirm Reservation
+            </button>
+            <a
+              href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id, date=slot.slot_date) }}#availability"
+              class="btn btn-outline"
+            >
+              Choose Another Time
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+{% endblock %}

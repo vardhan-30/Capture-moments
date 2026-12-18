@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Create Client Account — CaptureMoments{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container">
+      <div class="surface-card form-card auth-step-card">
+        <div class="auth-stepper" aria-label="Registration progress">
+          <span class="auth-step-pill {% if step == 1 %}is-current{% else %}is-done{% endif %}">
+            1. Your Details
+          </span>
+          <span class="auth-step-divider" aria-hidden="true"></span>
+          <span class="auth-step-pill {% if step == 2 %}is-current{% endif %}">
+            2. Password &amp; Review
+          </span>
+        </div>
+
+        <h1 style="font-size: 2.1rem; color: var(--burgundy); margin-bottom: 0.45rem;">
+          {% if step == 1 %}Create Your CaptureMoments Account{% else %}Set Your Password &amp; Confirm{% endif %}
+        </h1>
+        <p style="color: var(--ink-muted); margin-bottom: 1.5rem;">
+          {% if step == 1 %}
+            Step 1 of 2: Share your contact details so photographers know how to reach you.
+          {% else %}
+            Step 2 of 2: Review your information and choose a strong password.
+          {% endif %}
+        </p>
+
+        <form method="post" action="{{ url_for('register') }}" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="next" value="{{ next_url }}" />
+
+          {% if step == 1 %}
+            <div class="field">
+              <label for="full_name">Full Name</label>
+              <input
+                type="text"
+                id="full_name"
+                name="full_name"
+                value="{{ full_name | default('') }}"
+                required
+                autocomplete="name"
+                placeholder="Aarav Sharma"
+              />
+            </div>
+
+            <div class="field">
+              <label for="email">Email Address</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value="{{ email | default('') }}"
+                required
+                autocomplete="email"
+                placeholder="you@example.com"
+              />
+              <div class="field-help">Used to sign in and receive booking confirmations.</div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="phone">Phone Number (optional)</label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  value="{{ phone | default('') }}"
+                  autocomplete="tel"
+                  placeholder="+91 98765 43210"
+                />
+              </div>
+              <div class="field">
+                <label for="city">City (optional)</label>
+                <input
+                  type="text"
+                  id="city"
+                  name="city"
+                  value="{{ city | default('') }}"
+                  autocomplete="address-level2"
+                  placeholder="Bengaluru"
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="preferred_contact">Preferred Contact Method</label>
+              <select id="preferred_contact" name="preferred_contact">
+                <option value="email" {% if (preferred_contact | default('email')) == 'email' %}selected{% endif %}>
+                  Email
+                </option>
+                <option value="phone" {% if preferred_contact == 'phone' %}selected{% endif %}>
+                  Phone Call / SMS
+                </option>
+              </select>
+            </div>
+
+            <button type="submit" name="nav_action" value="next" class="btn btn-primary">
+              Continue to Step 2
+            </button>
+          {% else %}
+            <input type="hidden" name="full_name" value="{{ full_name }}" />
+            <input type="hidden" name="email" value="{{ email }}" />
+            <input type="hidden" name="phone" value="{{ phone | default('') }}" />
+            <input type="hidden" name="city" value="{{ city | default('') }}" />
+            <input type="hidden" name="preferred_contact" value="{{ preferred_contact | default('email') }}" />
+
+            <div class="auth-review-box">
+              <div class="auth-review-title">Review Your Details</div>
+              <div class="auth-review-grid">
+                <div><span>Name:</span> <strong>{{ full_name }}</strong></div>
+                <div><span>Email:</span> <strong>{{ email }}</strong></div>
+                <div><span>City:</span> <strong>{{ city or 'Not provided' }}</strong></div>
+                <div><span>Phone:</span> <strong>{{ phone or 'Not provided' }}</strong></div>
+                <div><span>Preferred Contact:</span> <strong>{{ (preferred_contact or 'email') | title }}</strong></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="password">Create Password</label>
+              <div class="password-input-wrap">
+                <input
+                  type="password"
+                  id="password"
+                  name="password"
+                  minlength="8"
+                  required
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="password-toggle-btn"
+                  aria-label="Show password"
+                  onclick="const inp=document.getElementById('password'); const show=inp.type==='password'; inp.type=show?'text':'password'; this.textContent=show?'Hide':'Show'; this.setAttribute('aria-pressed', show);"
+                >
+                  Show
+                </button>
+              </div>
+              <div class="field-help">At least 8 characters. Stored using a salted adaptive password hash.</div>
+            </div>
+
+            <div class="field">
+              <label for="confirm_password">Confirm Password</label>
+              <input
+                type="password"
+                id="confirm_password"
+                name="confirm_password"
+                minlength="8"
+                required
+                autocomplete="new-password"
+              />
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <button
+                type="submit"
+                name="nav_action"
+                value="back"
+                class="btn btn-outline"
+                formnovalidate
+              >
+                &#8592; Back
+              </button>
+              <button type="submit" name="nav_action" value="create" class="btn btn-primary" style="flex: 1;">
+                Create Client Account
+              </button>
+            </div>
+          {% endif %}
+        </form>
+
+        <p style="margin-top: 1.25rem; font-size: 0.94rem;">
+          Already have an account?
+          <a href="{{ url_for('login', next=next_url) }}">Sign in here</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+{% endblock %}

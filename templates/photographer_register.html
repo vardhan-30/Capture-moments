@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Photographer Registration — CaptureMoments{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="auth-card" style="max-width: 560px; margin: 0 auto;">
+            <p class="eyebrow">Photographer Studio</p>
+            <h1>Register as a photographer</h1>
+            <p style="color: var(--muted); margin-bottom: 1.5rem;">
+                Create your studio account to publish your portfolio, add shoots, list equipment, and open booking slots.
+            </p>
+
+            {% set fd = form_data | default({}) %}
+            <form method="post" action="{{ url_for('register_photographer') }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="full_name">Professional or Studio Name</label>
+                    <input type="text" id="full_name" name="full_name" required autocomplete="name"
+                           value="{{ fd.full_name | default('') }}" placeholder="e.g. Aarav Sen Photography">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Account Email (Private sign-in)</label>
+                    <input type="email" id="email" name="email" required autocomplete="email"
+                           value="{{ fd.email | default('') }}" placeholder="you@example.com">
+                </div>
+
+                <div class="grid-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label for="city">Primary City</label>
+                        <input type="text" id="city" name="city" required autocomplete="address-level2"
+                               value="{{ fd.city | default('') }}" placeholder="e.g. Bengaluru">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="specialties">Specialties (comma-separated)</label>
+                        <input type="text" id="specialties" name="specialties" required
+                               value="{{ fd.specialties | default('') }}" placeholder="Weddings, Portraits">
+                    </div>
+                </div>
+
+                <div class="grid-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label for="public_email">Public Business Email (optional)</label>
+                        <input type="email" id="public_email" name="public_email"
+                               value="{{ fd.public_email | default('') }}" placeholder="studio@example.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="public_phone">Public Business Phone (optional)</label>
+                        <input type="tel" id="public_phone" name="public_phone"
+                               value="{{ fd.public_phone | default('') }}" placeholder="+91 98765 00000">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="preferred_contact">Preferred Business Contact</label>
+                    <select id="preferred_contact" name="preferred_contact">
+                        <option value="email" {% if fd.preferred_contact == 'email' %}selected{% endif %}>Email</option>
+                        <option value="phone" {% if fd.preferred_contact == 'phone' %}selected{% endif %}>Phone</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password (minimum 8 characters)</label>
+                    <div class="password-wrap">
+                        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
+                        <button type="button" class="toggle-pw-btn" data-toggle-pw="password" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password">
+                        <button type="button" class="toggle-pw-btn" data-toggle-pw="confirm_password" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Create Photographer Studio</button>
+            </form>
+
+            <p style="margin-top: 1.25rem; text-align: center; color: var(--muted);">
+                Already have a photographer account? <a href="{{ url_for('login_photographer') }}">Photographer sign-in</a>
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% include "_auth_js.html" %}
+{% endblock %}

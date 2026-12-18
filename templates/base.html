@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CaptureMoments — Photography Studio Booking{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add("js-enabled");</script>
+  {% include "_styles.html" %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="{{ url_for('index') }}" class="brand-link" aria-label="CaptureMoments home">
+        <img
+          src="{{ url_for('serve_media', filename='images/aperture-c-logo.svg') }}"
+          alt=""
+          class="brand-logo"
+          width="34"
+          height="34"
+        />
+        <span class="brand-wordmark">CaptureMoments</span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        aria-expanded="false"
+        aria-controls="main-nav"
+        onclick="const nav = document.getElementById('main-nav'); const open = nav.classList.toggle('open'); this.setAttribute('aria-expanded', open);"
+      >
+        Menu
+      </button>
+
+      <nav id="main-nav" class="site-nav" aria-label="Main navigation">
+        <a href="{{ url_for('explore') }}" class="nav-link {% if request.endpoint in ['explore', 'photographers', 'photographer_profile'] %}active{% endif %}">
+          Explore
+        </a>
+
+        {% if current_user %}
+          {% if current_user.role == 'photographer' %}
+            <a href="{{ url_for('studio_dashboard') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('studio_') %}active{% endif %}">
+              Photographer Studio
+            </a>
+          {% elif current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin_') %}active{% endif %}">
+              Admin Studio
+            </a>
+          {% else %}
+            <a href="{{ url_for('my_bookings') }}" class="nav-link {% if request.endpoint == 'my_bookings' %}active{% endif %}">
+              My Bookings
+            </a>
+            <a href="{{ url_for('customer_profile') }}" class="nav-link {% if request.endpoint == 'customer_profile' %}active{% endif %}">
+              Profile
+            </a>
+          {% endif %}
+        {% endif %}
+
+        {% if is_local_mode %}
+          <a href="{{ url_for('local_emails') }}" class="nav-link {% if request.endpoint == 'local_emails' %}active{% endif %}">
+            Local Email Log
+          </a>
+        {% endif %}
+
+        {% if current_user %}
+          <form method="post" action="{{ url_for('logout') }}" class="nav-logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="nav-logout-btn">
+              Sign Out ({{ current_user.full_name.split(' ')[0] }})
+            </button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('accounts') }}" class="nav-link nav-link-cta {% if request.endpoint in ['accounts', 'login', 'register', 'login_photographer', 'register_photographer'] %}active{% endif %}">
+            Accounts
+          </a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container flash-stack" role="status" aria-live="polite">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>CaptureMoments</strong> · Curated photography sessions without double bookings.
+      </div>
+      <div>
+        {% if current_user and current_user.role == 'admin' %}
+          {% if is_local_mode %}
+            Running in <strong>Local Mode</strong> (persistent SQLite + Simulated Email) ·
+            <a href="{{ url_for('local_emails') }}">View Simulated Emails</a>
+          {% else %}
+            Running on <strong>AWS Mode</strong> (DynamoDB · Amazon SNS · CloudWatch)
+          {% endif %}
+        {% else %}
+          Curated photography sessions across India.
+        {% endif %}
+      </div>
+    </div>
+  </footer>
+  {% include "_card_reveal_js.html" %}
+</body>
+</html>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Accounts — CaptureMoments{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="section-header" style="margin-bottom: 2rem;">
+            <div>
+                <p class="eyebrow">Accounts</p>
+                <h1>Choose how you’d like to continue</h1>
+            </div>
+        </div>
+
+        <div class="grid-2" style="gap: 1.5rem;">
+            <article class="card" style="padding: 1.75rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem;">
+                <div>
+                    <p class="eyebrow">For Clients</p>
+                    <h2 style="font-size: 1.65rem; margin: 0.35rem 0 0.6rem;">Book &amp; manage sessions</h2>
+                    <p style="color: var(--muted);">Create a customer account to reserve photographers, view your upcoming sessions, and keep your contact preferences up to date.</p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                    <a href="{{ url_for('register') }}" class="btn btn-primary">Customer sign-up</a>
+                    <a href="{{ url_for('login') }}" class="btn btn-secondary">Customer sign-in</a>
+                </div>
+            </article>
+
+            <article class="card" style="padding: 1.75rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem;">
+                <div>
+                    <p class="eyebrow">For Photographers</p>
+                    <h2 style="font-size: 1.65rem; margin: 0.35rem 0 0.6rem;">Manage your portfolio &amp; schedule</h2>
+                    <p style="color: var(--muted);">Register as a photographer to publish your portfolio, highlight your best shoot, list your camera &amp; lenses, and manage available slots.</p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                    <a href="{{ url_for('register_photographer') }}" class="btn btn-primary">Photographer registration</a>
+                    <a href="{{ url_for('login_photographer') }}" class="btn btn-secondary">Photographer sign-in</a>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}

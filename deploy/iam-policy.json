@@ -1,0 +1,70 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DynamoDBTablesAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/CaptureMoments_Users",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/CaptureMoments_Photographers",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/CaptureMoments_Availability",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/CaptureMoments_Bookings",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/CaptureMoments_Bookings/index/*"
+      ]
+    },
+    {
+      "Sid": "SNSTopicScopedAccess",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "sns:Subscribe",
+        "sns:ListSubscriptionsByTopic"
+      ],
+      "Resource": "arn:aws:sns:REGION:ACCOUNT_ID:CaptureMoments-BookingNotifications"
+    },
+    {
+      "Sid": "SNSSubscriptionFilterAccess",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetSubscriptionAttributes",
+        "sns:SetSubscriptionAttributes"
+      ],
+      "Resource": "arn:aws:sns:REGION:ACCOUNT_ID:CaptureMoments-BookingNotifications:*"
+    },
+    {
+      "Sid": "CloudWatchLogsScoped",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": [
+        "arn:aws:logs:REGION:ACCOUNT_ID:log-group:/capturemoments/app",
+        "arn:aws:logs:REGION:ACCOUNT_ID:log-group:/capturemoments/app:*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchMetricsNamespaceOnly",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "CaptureMoments"
+        }
+      }
+    }
+  ]
+}

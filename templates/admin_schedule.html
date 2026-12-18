@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Manage Schedule & Slots — Admin Studio{% endblock %}
+
+{% block content %}
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy);">Admin Studio</span>
+          <h1 class="section-title" style="color: var(--burgundy);">Schedule & Availability</h1>
+          <p class="section-sub">
+            Add open session times ({{ studio_timezone }}), block unavailable windows, and protect existing reservations from schedule changes.
+          </p>
+        </div>
+      </div>
+
+      <div class="admin-subnav">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-sm">Overview</a>
+        <a href="{{ url_for('admin_photographers') }}" class="btn btn-outline btn-sm">Photographers</a>
+        <a href="{{ url_for('admin_schedule') }}" class="btn btn-primary btn-sm">Schedule & Slots</a>
+        <a href="{{ url_for('admin_reservations') }}" class="btn btn-outline btn-sm">Reservations</a>
+      </div>
+
+      <form method="get" action="{{ url_for('admin_schedule') }}" class="filter-bar" style="grid-template-columns: 1.2fr 1fr auto;">
+        <div class="field">
+          <label for="filter_pid">Photographer</label>
+          <select id="filter_pid" name="photographer_id" onchange="this.form.submit()">
+            {% for p in photographers %}
+              <option value="{{ p.photographer_id }}" {% if p.photographer_id == selected_pid %}selected{% endif %}>
+                {{ p.name }} ({{ p.city }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter_date">Filter by Date (optional)</label>
+          <input type="date" id="filter_date" name="date" value="{{ selected_date }}" />
+        </div>
+
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="submit" class="btn btn-primary">Load Schedule</button>
+          {% if selected_date %}
+            <a href="{{ url_for('admin_schedule', photographer_id=selected_pid) }}" class="btn btn-outline">All Dates</a>
+          {% endif %}
+        </div>
+      </form>
+
+      {% if selected_photographer %}
+        <div class="schedule-layout">
+          <div class="surface-card">
+            <h2 style="font-size: 1.35rem; color: var(--burgundy); margin-bottom: 0.5rem;">
+              Add Slot or Block Time
+            </h2>
+            <p class="field-help" style="margin-bottom: 1rem;">
+              Overlapping time windows for {{ selected_photographer.name }} on the same date are automatically prevented.
+            </p>
+
+            <form method="post" action="{{ url_for('admin_schedule_add') }}" class="form-grid">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="hidden" name="photographer_id" value="{{ selected_photographer.photographer_id }}" />
+
+              <div class="field">
+                <label for="slot_date">Date</label>
+                <input
+                  type="date"
+                  id="slot_date"
+                  name="slot_date"
+                  value="{{ selected_date or today_str }}"
+                  min="{{ today_str }}"
+                  required
+                />
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="start_time">Start Time</label>
+                  <input type="time" id="start_time" name="start_time" value="10:00" required />
+                </div>
+                <div class="field">
+                  <label for="end_time">End Time</label>
+                  <input type="time" id="end_time" name="end_time" value="11:30" required />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="status">Slot Type</label>
+                <select id="status" name="status">
+                  <option value="available">Available for Client Booking</option>
+                  <option value="blocked">Blocked / Unavailable Time</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="notes">Notes (optional)</label>
+                <input
+                  type="text"
+                  id="notes"
+                  name="notes"
+                  placeholder="e.g. Golden hour studio or Travel block"
+                />
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save to Schedule</button>
+            </form>
+          </div>
+
+          <div>
+            <h2 style="color: var(--burgundy); margin-bottom: 0.85rem;">
+              {{ selected_photographer.name }}’s Time Slots
+            </h2>
+
+            {% if slots %}
+              <div class="slot-list">
+                {% for slot in slots %}
+                  <div class="slot-card">
+                    <div>
+                      <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.2rem;">
+                        <span class="slot-date-label">{{ slot.slot_date | human_date }}</span>
+                        <span class="status-badge status-{{ slot.status }}">{{ slot.status | title }}</span>
+                      </div>
+                      <div class="slot-time">
+                        {{ slot.start_time | human_time }} – {{ slot.end_time | human_time }}
+                      </div>
+                      {% if slot.notes %}
+                        <div class="field-help">{{ slot.notes }}</div>
+                      {% endif %}
+                      {% if slot.status == 'booked' %}
+                        <div class="field-help">
+                          Reserved by {{ slot.booked_by_email }} · Protected from schedule edits
+                        </div>
+                      {% endif %}
+                    </div>
+
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                      {% if slot.status == 'available' %}
+                        <form method="post" action="{{ url_for('admin_schedule_block', photographer_id=slot.photographer_id, slot_id=slot.slot_id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+                          <button type="submit" class="btn btn-outline btn-sm">Block Time</button>
+                        </form>
+                        <form method="post" action="{{ url_for('admin_schedule_delete', photographer_id=slot.photographer_id, slot_id=slot.slot_id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+                          <button type="submit" class="btn btn-outline btn-sm">Delete</button>
+                        </form>
+                      {% elif slot.status == 'blocked' %}
+                        <form method="post" action="{{ url_for('admin_schedule_unblock', photographer_id=slot.photographer_id, slot_id=slot.slot_id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+                          <button type="submit" class="btn btn-primary btn-sm">Unblock</button>
+                        </form>
+                        <form method="post" action="{{ url_for('admin_schedule_delete', photographer_id=slot.photographer_id, slot_id=slot.slot_id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+                          <button type="submit" class="btn btn-outline btn-sm">Delete</button>
+                        </form>
+                      {% else %}
+                        <a href="{{ url_for('booking_detail', booking_id=slot.booking_id) }}" class="btn btn-outline btn-sm">
+                          View Reservation
+                        </a>
+                      {% endif %}
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="surface-card">
+                <p style="margin: 0;">No time slots found for this selection.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <p>Add a photographer first before scheduling slots.</p>
+          <a href="{{ url_for('admin_photographer_new') }}" class="btn btn-primary">Add Photographer</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

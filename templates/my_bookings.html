@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — CaptureMoments{% endblock %}
+
+{% block content %}
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h1 class="section-title" style="color: var(--burgundy);">My Bookings</h1>
+          <p class="section-sub">
+            Reservations for <strong>{{ current_user.full_name }}</strong> ({{ current_user.email }}).
+          </p>
+        </div>
+        <a href="{{ url_for('photographers') }}" class="btn btn-primary">Book Another Session</a>
+      </div>
+
+      <div class="surface-card" style="margin-bottom: 1.75rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+          <div>
+            <h2 style="font-size: 1.25rem; color: var(--burgundy); margin-bottom: 0.3rem;">
+              Email Alert Subscription Status
+            </h2>
+            <p style="margin: 0; font-size: 0.94rem; color: var(--ink-muted);">
+              {% if is_local_mode %}
+                Current status: <strong>{{ current_user.sns_subscription_status }}</strong>.
+                In Local Mode, emails are simulated locally; in AWS Mode, Amazon SNS requires clicking “Confirm subscription” in your email inbox.
+              {% else %}
+                Amazon SNS status: <strong>{{ current_user.sns_subscription_status }}</strong>.
+                Confirm your subscription in your email inbox to receive booking alerts sent only for your reservations.
+              {% endif %}
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <form method="post" action="{{ url_for('subscribe_my_notifications') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-outline btn-sm">
+                {% if is_local_mode %}Log Confirmation Email{% else %}Send Confirmation Email{% endif %}
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('check_my_notification_status') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-primary btn-sm">
+                {% if is_local_mode %}Confirm Simulated Subscription{% else %}Check Confirmation Status{% endif %}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      {% if bookings %}
+        <div class="booking-list">
+          {% for b in bookings %}
+            <article class="booking-item">
+              <div>
+                <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                  <span class="booking-ref">{{ b.booking_ref }}</span>
+                  <span class="status-badge status-confirmed">{{ b.status | title }}</span>
+                  {% if b.notification_status == 'simulated' %}
+                    <span class="status-badge status-simulated">Simulated Email</span>
+                  {% elif b.notification_status == 'sent' %}
+                    <span class="status-badge status-sent">Email Sent</span>
+                  {% else %}
+                    <span class="status-badge status-failed">Email {{ b.notification_status | title }}</span>
+                  {% endif %}
+                </div>
+                <div style="font-weight: 600; font-size: 1.05rem;">
+                  {{ b.photographer_name }} · {{ b.session_type }}
+                </div>
+                <div class="slot-date-label">
+                  {{ b.slot_date | human_date }} · {{ b.start_time | human_time }} – {{ b.end_time | human_time }} ({{ studio_timezone }})
+                </div>
+              </div>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="{{ url_for('booking_detail', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">
+                  View Details
+                </a>
+                {% if b.notification_status in ['failed', 'partial', 'pending'] %}
+                  <form method="post" action="{{ url_for('retry_booking_notification', booking_id=b.booking_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="next" value="{{ url_for('my_bookings') }}" />
+                    <button type="submit" class="btn btn-primary btn-sm">Retry Email</button>
+                  </form>
+                {% endif %}
+              </div>
+
+              <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-warm);">
+                <form method="post" action="{{ url_for('submit_booking_review', booking_id=b.booking_id) }}" style="display: grid; gap: 0.6rem;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                    <label for="rating-{{ b.booking_id }}" style="font-size: 0.88rem; font-weight: 600;">
+                      {% if b.review %}Edit Your Review{% else %}Leave a Verified Review{% endif %}
+                    </label>
+                    <select id="rating-{{ b.booking_id }}" name="rating" style="padding: 0.35rem 0.6rem; border-radius: 6px; border: 1px solid var(--border-warm);">
+                      {% for star in [5, 4, 3, 2, 1] %}
+                        <option value="{{ star }}" {% if b.review and b.review.rating == star %}selected{% endif %}>{{ star }} star{% if star != 1 %}s{% endif %}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <textarea name="comment" rows="2" required placeholder="Share your experience with {{ b.photographer_name }}..." style="width: 100%; padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid var(--border-warm);">{{ b.review.comment if b.review else '' }}</textarea>
+                  <div>
+                    <button type="submit" class="btn btn-outline btn-sm">
+                      {% if b.review %}Update Review{% else %}Submit Review{% endif %}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <h3>No reservations yet</h3>
+          <p>Browse our photographers to check open dates and reserve your first session.</p>
+          <a href="{{ url_for('photographers') }}" class="btn btn-primary">Find a Photographer</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

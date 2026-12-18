@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Admin Studio Dashboard — CaptureMoments{% endblock %}
+
+{% block content %}
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy);">Admin Studio</span>
+          <h1 class="section-title" style="color: var(--burgundy);">Studio Overview</h1>
+          <p class="section-sub">
+            Manage photographer profiles, maintain open and blocked time slots, and monitor reservations.
+          </p>
+        </div>
+      </div>
+
+      <div class="admin-subnav">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary btn-sm">Overview</a>
+        <a href="{{ url_for('admin_photographers') }}" class="btn btn-outline btn-sm">Photographers</a>
+        <a href="{{ url_for('admin_schedule') }}" class="btn btn-outline btn-sm">Schedule & Slots</a>
+        <a href="{{ url_for('admin_reservations') }}" class="btn btn-outline btn-sm">Reservations</a>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num">{{ photographers | length }}</div>
+          <div class="slot-date-label">Photographers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">{{ open_slot_count }}</div>
+          <div class="slot-date-label">Upcoming Open Slots</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">{{ bookings_count }}</div>
+          <div class="slot-date-label">Total Reservations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">{{ failed_notifications | length }}</div>
+          <div class="slot-date-label">Failed / Partial Emails</div>
+        </div>
+      </div>
+
+      {% if failed_notifications %}
+        <div class="surface-card" style="border-left: 5px solid var(--burgundy); margin-bottom: 2rem;">
+          <h2 style="font-size: 1.3rem; color: var(--burgundy); margin-bottom: 0.5rem;">
+            Notifications Needing Attention
+          </h2>
+          <p style="margin-bottom: 1rem;">
+            These reservations succeeded safely, but their email notification failed or awaits recipient SNS confirmation.
+          </p>
+          <div class="booking-list">
+            {% for b in failed_notifications %}
+              <div class="booking-item">
+                <div>
+                  <span class="booking-ref">{{ b.booking_ref }}</span>
+                  <span class="status-badge status-failed">{{ b.notification_status | title }}</span>
+                  <div>{{ b.photographer_name }} · {{ b.client_name }} ({{ b.client_email }})</div>
+                  <div class="slot-date-label">{{ b.slot_date | human_date }} · {{ b.start_time | human_time }}</div>
+                </div>
+                <form method="post" action="{{ url_for('retry_booking_notification', booking_id=b.booking_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="next" value="{{ url_for('admin_dashboard') }}" />
+                  <button type="submit" class="btn btn-primary btn-sm">Retry Email</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="section-head">
+        <h2 style="color: var(--burgundy);">Upcoming & Recent Reservations</h2>
+        <a href="{{ url_for('admin_reservations') }}" class="btn btn-outline btn-sm">View All Reservations</a>
+      </div>
+
+      {% if recent_bookings %}
+        <div class="booking-list">
+          {% for b in recent_bookings %}
+            <article class="booking-item">
+              <div>
+                <div style="display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap;">
+                  <span class="booking-ref">{{ b.booking_ref }}</span>
+                  <span class="status-badge status-confirmed">{{ b.status | title }}</span>
+                </div>
+                <div style="font-weight: 600;">{{ b.photographer_name }} with {{ b.client_name }}</div>
+                <div class="slot-date-label">
+                  {{ b.slot_date | human_date }} · {{ b.start_time | human_time }} – {{ b.end_time | human_time }}
+                </div>
+              </div>
+              <a href="{{ url_for('booking_detail', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">
+                Inspect
+              </a>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <p style="margin: 0;">No reservations have been placed yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% macro photographer_avatar(photographer) -%}
+  {%- set cam = (photographer.camera_model or '') | lower -%}
+  <div class="photographer-avatar" role="img" aria-label="Illustrated photographer portrait for {{ photographer.name }}">
+    <svg viewBox="0 0 320 380" width="320" height="380" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="380" fill="#57070D"/>
+      <circle cx="160" cy="140" r="96" fill="#141B2D" stroke="#F4F1EA" stroke-opacity="0.22" stroke-width="1.5"/>
+      <!-- Head & shoulders silhouette -->
+      <circle cx="160" cy="126" r="36" fill="#F4F1EA" fill-opacity="0.9"/>
+      <path d="M92 268 C92 216 122 192 160 192 C198 192 228 216 228 268 Z" fill="#F4F1EA" fill-opacity="0.9"/>
+      {%- if 'leica' in cam or 'rangefinder' in cam or 'm11' in cam -%}
+        <!-- Rangefinder camera held at chest -->
+        <rect x="114" y="216" width="92" height="54" rx="8" fill="#0D1220" stroke="#F4F1EA" stroke-width="2"/>
+        <rect x="122" y="208" width="22" height="8" rx="2" fill="#F4F1EA"/>
+        <rect x="126" y="226" width="16" height="10" rx="2" fill="#F4F1EA" fill-opacity="0.8"/>
+        <circle cx="170" cy="243" r="18" fill="#141B2D" stroke="#F4F1EA" stroke-width="2.2"/>
+        <circle cx="170" cy="243" r="9" fill="#0D1220" stroke="#F4F1EA" stroke-opacity="0.6" stroke-width="1.2"/>
+      {%- elif 'gfx' in cam or 'medium' in cam or 'hasselblad' in cam -%}
+        <!-- Medium-format studio camera with larger prism & deep lens -->
+        <path d="M134 202 L144 188 H176 L186 202 Z" fill="#0D1220" stroke="#F4F1EA" stroke-width="1.8"/>
+        <rect x="108" y="202" width="104" height="68" rx="10" fill="#0D1220" stroke="#F4F1EA" stroke-width="2"/>
+        <circle cx="160" cy="238" r="24" fill="#141B2D" stroke="#F4F1EA" stroke-width="2.4"/>
+        <circle cx="160" cy="238" r="12" fill="#0D1220" stroke="#F4F1EA" stroke-opacity="0.65" stroke-width="1.4"/>
+      {%- elif 'canon' in cam or 'sony' in cam or 'nikon' in cam or 'eos' in cam or 'z' in cam -%}
+        <!-- Mirrorless / DSLR with EVF hump -->
+        <path d="M140 210 L148 196 H172 L180 210 Z" fill="#0D1220" stroke="#F4F1EA" stroke-width="1.8"/>
+        <rect x="112" y="210" width="96" height="58" rx="9" fill="#0D1220" stroke="#F4F1EA" stroke-width="2"/>
+        <circle cx="160" cy="240" r="20" fill="#141B2D" stroke="#F4F1EA" stroke-width="2.2"/>
+        <circle cx="160" cy="240" r="9" fill="#0D1220" stroke="#F4F1EA" stroke-opacity="0.65" stroke-width="1.2"/>
+      {%- else -%}
+        <!-- Neutral classic studio camera -->
+        <rect x="116" y="214" width="88" height="54" rx="10" fill="#0D1220" stroke="#F4F1EA" stroke-width="2"/>
+        <rect x="148" y="205" width="24" height="9" rx="3" fill="#0D1220" stroke="#F4F1EA" stroke-width="1.5"/>
+        <circle cx="160" cy="241" r="18" fill="#141B2D" stroke="#F4F1EA" stroke-width="2.2"/>
+        <circle cx="160" cy="241" r="8" fill="#0D1220" stroke="#F4F1EA" stroke-opacity="0.6" stroke-width="1.2"/>
+      {%- endif -%}
+      <text x="160" y="332" text-anchor="middle" fill="#F4F1EA" font-family="Georgia, serif" font-size="18" font-weight="bold">{{ photographer.name }}</text>
+      <text x="160" y="354" text-anchor="middle" fill="#F4F1EA" fill-opacity="0.78" font-family="sans-serif" font-size="12">{{ photographer.camera_model or 'CaptureMoments Studio' }}</text>
+    </svg>
+  </div>
+{%- endmacro %}

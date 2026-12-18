@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}My Profile — CaptureMoments{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="auth-card" style="max-width: 520px; margin: 0 auto;">
+            <p class="eyebrow">Customer Account</p>
+            <h1>Profile &amp; contact details</h1>
+            <p style="color: var(--muted); margin-bottom: 1.5rem;">
+                Email: <strong>{{ current_user.email }}</strong>
+            </p>
+
+            <form method="post" action="{{ url_for('customer_profile') }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="full_name">Full Name</label>
+                    <input type="text" id="full_name" name="full_name" required autocomplete="name"
+                           value="{{ current_user.full_name | default('') }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone Number (optional)</label>
+                    <input type="tel" id="phone" name="phone" autocomplete="tel"
+                           value="{{ current_user.phone | default('') }}" placeholder="+91 98765 43210">
+                </div>
+
+                <div class="form-group">
+                    <label for="city">City (optional)</label>
+                    <input type="text" id="city" name="city" autocomplete="address-level2"
+                           value="{{ current_user.city | default('') }}" placeholder="e.g. Mumbai">
+                </div>
+
+                <div class="form-group">
+                    <label for="preferred_contact">Preferred Contact Method</label>
+                    <select id="preferred_contact" name="preferred_contact">
+                        <option value="email" {% if current_user.preferred_contact == 'email' %}selected{% endif %}>Email</option>
+                        <option value="phone" {% if current_user.preferred_contact == 'phone' %}selected{% endif %}>Phone</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <button type="submit" class="btn btn-primary">Save Profile</button>
+                    <a href="{{ url_for('my_bookings') }}" class="btn btn-secondary">Back to My Bookings</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

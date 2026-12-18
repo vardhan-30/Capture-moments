@@ -1,0 +1,346 @@
+<script>
+(function () {
+  const dataEl = document.getElementById("lens-showcase-data");
+  const track = document.getElementById("lens-story");
+  if (!dataEl || !track) return;
+
+  let photographers = [];
+  try {
+    photographers = JSON.parse(dataEl.textContent || "[]");
+  } catch (err) {
+    photographers = [];
+  }
+  if (!Array.isArray(photographers) || photographers.length === 0) return;
+
+  const tiltShell = document.getElementById("camera-tilt-shell");
+  const apertureIris = document.getElementById("lens-aperture-iris");
+  const innerImg = document.getElementById("lens-inner-img");
+  const shutterBtn = document.getElementById("shutter-trigger-btn");
+  const shutterResetBtn = document.getElementById("shutter-reset-btn");
+  const viewfinderCaption = document.getElementById("viewfinder-caption");
+
+  const revealLayer = document.getElementById("lens-reveal-layer");
+  const revealName = document.getElementById("reveal-name");
+  const revealTagline = document.getElementById("reveal-tagline");
+  const revealSpecialty = document.getElementById("reveal-specialty");
+  const revealCity = document.getElementById("reveal-city");
+  const revealCamera = document.getElementById("reveal-camera");
+  const revealSlots = document.getElementById("reveal-slots");
+  const revealLink = document.getElementById("reveal-availability-link");
+  const revealImg = document.getElementById("reveal-photo-img");
+  const prevBtn = document.getElementById("reveal-prev-btn");
+  const nextBtn = document.getElementById("reveal-next-btn");
+  const pagerCount = document.getElementById("reveal-pager-count");
+
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const finePointerQuery = window.matchMedia("(pointer: fine)");
+
+  let activePhotographerIdx = 0;
+  let activePhotoIdx = 0;
+  let shutterTimer = null;
+
+  // Single-loop smoothed optical state
+  let targetProgress = 0;
+  let displayProgress = 0;
+  let targetTiltX = 0;
+  let targetTiltY = 0;
+  let displayTiltX = 0;
+  let displayTiltY = 0;
+  let rafId = null;
+  let lastTimestamp = null;
+  let isTrackVisible = true;
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function currentPhotographer() {
+    return photographers[activePhotographerIdx] || photographers[0];
+  }
+
+  function currentPhoto() {
+    const p = currentPhotographer();
+    const list = Array.isArray(p.photos) && p.photos.length ? p.photos : [];
+    if (!list.length) return { url: "", caption: p.tagline || "" };
+    return list[activePhotoIdx % list.length];
+  }
+
+  function syncPhotographerUI() {
+    const p = currentPhotographer();
+    const photo = currentPhoto();
+
+    if (innerImg && photo.url) {
+      innerImg.src = photo.url;
+      innerImg.alt = photo.caption || p.name;
+    }
+    if (revealImg && photo.url) {
+      revealImg.src = photo.url;
+      revealImg.alt = photo.caption || ("Selected work by " + p.name);
+    }
+    if (revealName) revealName.textContent = p.name;
+    if (revealTagline) revealTagline.textContent = p.tagline || "";
+    if (revealSpecialty) revealSpecialty.textContent = p.specialty_line || "Photography";
+    if (revealCity) revealCity.textContent = p.city || "";
+    if (revealCamera) revealCamera.textContent = p.camera_model || "Studio Kit";
+    if (revealSlots) {
+      const count = Number(p.open_count || 0);
+      revealSlots.textContent =
+        count > 0
+          ? count + " open slot" + (count === 1 ? "" : "s")
+          : "No sessions currently available";
+    }
+    if (revealLink && p.availability_url) {
+      revealLink.href = p.availability_url;
+    }
+    if (pagerCount) {
+      pagerCount.textContent = activePhotographerIdx + 1 + " / " + photographers.length;
+    }
+  }
+
+  function computeScrollTarget() {
+    const rect = track.getBoundingClientRect();
+    const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+    return clamp(-rect.top / scrollable, 0, 1);
+  }
+
+  function applyOpticalFrame(progress, tiltX, tiltY) {
+    if (reducedMotionQuery.matches) {
+      track.style.setProperty("--intro-fade", "0");
+      track.style.setProperty("--focus-rot", "0deg");
+      track.style.setProperty("--glass-sweep", "0px");
+      track.style.setProperty("--lens-zoom", "1");
+      track.style.setProperty("--barrel-zoom", "1");
+      track.style.setProperty("--iris-open", "1");
+      track.style.setProperty("--inner-photo-opacity", "0.45");
+      track.style.setProperty("--inner-photo-blur", "2px");
+      track.style.setProperty("--inner-photo-scale", "1.06");
+      track.style.setProperty("--camera-out", "0");
+      track.style.setProperty("--reveal-opacity", "1");
+      if (tiltShell) {
+        tiltShell.style.setProperty("--tilt-x", "0deg");
+        tiltShell.style.setProperty("--tilt-y", "0deg");
+        tiltShell.style.setProperty("--reflect-x", "0px");
+        tiltShell.style.setProperty("--reflect-y", "0px");
+      }
+      if (revealLayer) revealLayer.classList.add("is-interactive");
+      return;
+    }
+
+    // Beat 1 (0.00 -> 0.34): Focus — engraved focus ring turns, narrow glass reflection sweeps, body steady
+    const beat1 = clamp(progress / 0.34, 0, 1);
+    const introFade = clamp(progress / 0.26, 0, 1);
+    const focusDeg = (progress * 42).toFixed(2) + "deg";
+    const glassSweep = (-18 + beat1 * 36).toFixed(2) + "px";
+
+    // Beat 2 (0.20 -> 0.76): Enter the lens — distinct depths for outer barrel, aperture iris, and photograph
+    const beat2 = clamp((progress - 0.20) / 0.56, 0, 1);
+    const lensZoom = (1 + beat2 * 2.95).toFixed(3);
+    const barrelZoom = (1 + beat2 * 0.55).toFixed(3);
+    const irisOpen = (1 + beat2 * 0.68).toFixed(3);
+    const photoOpacity = (0.42 + beat2 * 0.58).toFixed(3);
+    const photoBlur = (3.2 * (1 - beat2)).toFixed(2) + "px";
+    const photoScale = (1.10 - beat2 * 0.10).toFixed(3);
+
+    // Beat 3 (0.64 -> 0.92): Reveal the photographer — settle split layout beside photo
+    const cameraOut = clamp((progress - 0.62) / 0.22, 0, 1);
+    const revealOpacity = clamp((progress - 0.70) / 0.24, 0, 1);
+
+    track.style.setProperty("--intro-fade", introFade.toFixed(3));
+    track.style.setProperty("--focus-rot", focusDeg);
+    track.style.setProperty("--glass-sweep", glassSweep);
+    track.style.setProperty("--lens-zoom", lensZoom);
+    track.style.setProperty("--barrel-zoom", barrelZoom);
+    track.style.setProperty("--iris-open", irisOpen);
+    track.style.setProperty("--inner-photo-opacity", photoOpacity);
+    track.style.setProperty("--inner-photo-blur", photoBlur);
+    track.style.setProperty("--inner-photo-scale", photoScale);
+    track.style.setProperty("--camera-out", cameraOut.toFixed(3));
+    track.style.setProperty("--reveal-opacity", revealOpacity.toFixed(3));
+
+    if (tiltShell) {
+      tiltShell.style.setProperty("--tilt-x", tiltX.toFixed(2) + "deg");
+      tiltShell.style.setProperty("--tilt-y", tiltY.toFixed(2) + "deg");
+      tiltShell.style.setProperty("--reflect-x", (-tiltY * 2.4).toFixed(1) + "px");
+      tiltShell.style.setProperty("--reflect-y", (tiltX * 2.4).toFixed(1) + "px");
+    }
+
+    if (revealLayer) {
+      revealLayer.classList.toggle("is-interactive", revealOpacity > 0.55);
+    }
+  }
+
+  function stepAnimation(timestamp) {
+    rafId = null;
+    if (!isTrackVisible && !reducedMotionQuery.matches) {
+      lastTimestamp = null;
+      return;
+    }
+
+    if (lastTimestamp === null) {
+      lastTimestamp = timestamp;
+    }
+    const dt = clamp((timestamp - lastTimestamp) / 1000, 0.001, 0.05);
+    lastTimestamp = timestamp;
+
+    if (reducedMotionQuery.matches) {
+      displayProgress = targetProgress;
+      displayTiltX = 0;
+      displayTiltY = 0;
+      applyOpticalFrame(displayProgress, 0, 0);
+      lastTimestamp = null;
+      return;
+    }
+
+    // Elapsed-time exponential smoothing for controlled trackpad flicks & slow wheel
+    const scrollBlend = 1 - Math.exp(-11 * dt);
+    const tiltBlend = 1 - Math.exp(-14 * dt);
+
+    displayProgress += (targetProgress - displayProgress) * scrollBlend;
+    displayTiltX += (targetTiltX - displayTiltX) * tiltBlend;
+    displayTiltY += (targetTiltY - displayTiltY) * tiltBlend;
+
+    const settledProgress = Math.abs(targetProgress - displayProgress) < 0.0006;
+    const settledTilt =
+      Math.abs(targetTiltX - displayTiltX) < 0.01 &&
+      Math.abs(targetTiltY - displayTiltY) < 0.01;
+
+    if (settledProgress) displayProgress = targetProgress;
+    if (settledTilt) {
+      displayTiltX = targetTiltX;
+      displayTiltY = targetTiltY;
+    }
+
+    applyOpticalFrame(displayProgress, displayTiltX, displayTiltY);
+
+    if (!settledProgress || !settledTilt) {
+      rafId = requestAnimationFrame(stepAnimation);
+    } else {
+      lastTimestamp = null;
+    }
+  }
+
+  function scheduleLoop() {
+    if (!rafId && (isTrackVisible || reducedMotionQuery.matches)) {
+      rafId = requestAnimationFrame(stepAnimation);
+    }
+  }
+
+  // Pointer-driven camera tilt + opposite lens reflection on desktop
+  if (tiltShell) {
+    tiltShell.addEventListener("pointermove", function (e) {
+      if (reducedMotionQuery.matches || !finePointerQuery.matches) return;
+      if (e.pointerType === "touch") return;
+      const rect = tiltShell.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const nx = clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+      const ny = clamp(((e.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+
+      targetTiltY = nx * 4.2;
+      targetTiltX = -ny * 4.2;
+      scheduleLoop();
+    });
+
+    tiltShell.addEventListener("pointerleave", function () {
+      targetTiltX = 0;
+      targetTiltY = 0;
+      scheduleLoop();
+    });
+  }
+
+  // Short, tactile shutter button (silent, no white flash, keyboard accessible)
+  function triggerShutter() {
+    const p = currentPhotographer();
+    const list = Array.isArray(p.photos) ? p.photos : [];
+    if (list.length > 0) {
+      activePhotoIdx = (activePhotoIdx + 1) % list.length;
+    }
+
+    if (reducedMotionQuery.matches) {
+      syncPhotographerUI();
+      if (tiltShell) tiltShell.classList.add("is-viewfinder-active");
+      if (shutterResetBtn) shutterResetBtn.hidden = false;
+      if (viewfinderCaption) {
+        viewfinderCaption.textContent =
+          "Viewfinder sample by " + p.name + ": " + (currentPhoto().caption || "");
+      }
+      return;
+    }
+
+    if (shutterTimer) clearTimeout(shutterTimer);
+    if (apertureIris) apertureIris.classList.add("is-closed");
+
+    shutterTimer = setTimeout(function () {
+      syncPhotographerUI();
+      if (tiltShell) tiltShell.classList.add("is-viewfinder-active");
+      if (apertureIris) apertureIris.classList.remove("is-closed");
+      if (shutterResetBtn) shutterResetBtn.hidden = false;
+      if (viewfinderCaption) {
+        viewfinderCaption.textContent =
+          "Viewfinder sample by " + p.name + ": " + (currentPhoto().caption || "");
+      }
+    }, 150);
+  }
+
+  function resetToCamera() {
+    if (tiltShell) tiltShell.classList.remove("is-viewfinder-active");
+    if (shutterResetBtn) shutterResetBtn.hidden = true;
+    if (viewfinderCaption) {
+      viewfinderCaption.textContent =
+        "Click “Try the shutter” or scroll to step through the lens.";
+    }
+  }
+
+  if (shutterBtn) shutterBtn.addEventListener("click", triggerShutter);
+  if (shutterResetBtn) shutterResetBtn.addEventListener("click", resetToCamera);
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", function () {
+      activePhotographerIdx =
+        (activePhotographerIdx - 1 + photographers.length) % photographers.length;
+      activePhotoIdx = 0;
+      syncPhotographerUI();
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", function () {
+      activePhotographerIdx = (activePhotographerIdx + 1) % photographers.length;
+      activePhotoIdx = 0;
+      syncPhotographerUI();
+    });
+  }
+
+  function onScrollOrResize() {
+    targetProgress = computeScrollTarget();
+    scheduleLoop();
+  }
+
+  if ("IntersectionObserver" in window) {
+    const trackObserver = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          isTrackVisible = entry.isIntersecting;
+          if (isTrackVisible) {
+            targetProgress = computeScrollTarget();
+            scheduleLoop();
+          }
+        });
+      },
+      { threshold: 0 }
+    );
+    trackObserver.observe(track);
+  }
+
+  window.addEventListener("scroll", onScrollOrResize, { passive: true });
+  window.addEventListener("resize", onScrollOrResize, { passive: true });
+  if (typeof reducedMotionQuery.addEventListener === "function") {
+    reducedMotionQuery.addEventListener("change", onScrollOrResize);
+  }
+
+  syncPhotographerUI();
+  targetProgress = computeScrollTarget();
+  displayProgress = targetProgress;
+  applyOpticalFrame(displayProgress, 0, 0);
+})();
+
+</script>

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Shoots &amp; Highlights — CaptureMoments{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">Photographer Studio</p>
+                <h1>Shoots &amp; Career Highlight</h1>
+            </div>
+            <a href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id) }}" class="btn btn-secondary">Preview Portfolio</a>
+        </div>
+
+        <nav class="studio-subnav" aria-label="Studio navigation">
+            <a href="{{ url_for('studio_dashboard') }}">Overview</a>
+            <a href="{{ url_for('studio_profile') }}">Profile &amp; Equipment</a>
+            <a href="{{ url_for('studio_shoots') }}" class="active">Shoots &amp; Highlights</a>
+            <a href="{{ url_for('studio_schedule') }}">Availability</a>
+            <a href="{{ url_for('studio_reservations') }}">Reservations</a>
+        </nav>
+
+        <form method="post" action="{{ url_for('studio_shoots') }}" enctype="multipart/form-data" class="card" style="padding: 1.75rem; margin-top: 1.5rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <h2 style="font-size: 1.35rem; margin-bottom: 1rem;">Publish a New Shoot</h2>
+
+            <div class="grid-3" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="title">Shoot Title</label>
+                    <input type="text" id="title" name="title" required placeholder="e.g. Monsoon Courtyard Wedding">
+                </div>
+                <div class="form-group">
+                    <label for="shoot_date">Shoot Date</label>
+                    <input type="date" id="shoot_date" name="shoot_date" required>
+                </div>
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input type="text" id="location" name="location" placeholder="e.g. Jaipur">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="story">Short Story</label>
+                <textarea id="story" name="story" rows="3" placeholder="Describe the light, mood, and moments from this shoot."></textarea>
+            </div>
+
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="sample_upload">Upload Sample Photograph</label>
+                    <input type="file" id="sample_upload" name="sample_upload" accept="image/*">
+                </div>
+                <div class="form-group">
+                    <label for="sample_url">Or Sample Image Path / URL</label>
+                    <input type="text" id="sample_url" name="sample_url" placeholder="/media/...">
+                </div>
+            </div>
+
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="sample_caption">Photo Caption</label>
+                    <input type="text" id="sample_caption" name="sample_caption" placeholder="Caption for this photograph">
+                </div>
+                <div class="form-group">
+                    <label for="sample_credit">Photo Credit</label>
+                    <input type="text" id="sample_credit" name="sample_credit" value="{{ photographer.name }}">
+                </div>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 0.6rem;">
+                <input type="checkbox" id="make_highlight" name="make_highlight" style="width: auto;">
+                <label for="make_highlight" style="margin: 0;">Set this shoot as my Career Highlight</label>
+            </div>
+
+            <div class="form-group">
+                <label for="highlight_reason">Why this shoot is your Career Highlight (optional)</label>
+                <input type="text" id="highlight_reason" name="highlight_reason" placeholder="Why this shoot stands out in your body of work">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Publish Shoot</button>
+        </form>
+
+        <div style="margin-top: 2rem;">
+            <h2 style="font-size: 1.5rem; margin-bottom: 1rem;">Published Shoots</h2>
+            {% if photographer.shoots %}
+            <div class="grid-2" style="gap: 1.25rem;">
+                {% for shoot in photographer.shoots %}
+                <article class="card" style="padding: 1.35rem;">
+                    <p class="eyebrow">{{ shoot.shoot_date }} • {{ shoot.location }}</p>
+                    <h3 style="font-size: 1.3rem; margin: 0.35rem 0;">{{ shoot.title }}</h3>
+                    <p style="color: var(--muted); margin-bottom: 1rem;">{{ shoot.story }}</p>
+                    {% if photographer.career_highlight_shoot_id == shoot.shoot_id %}
+                        <span class="badge badge-available">Current Career Highlight</span>
+                    {% else %}
+                        <form method="post" action="{{ url_for('studio_set_highlight', shoot_id=shoot.shoot_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="highlight_reason" value="{{ shoot.story }}">
+                            <button type="submit" class="btn btn-secondary btn-sm">Set as Career Highlight</button>
+                        </form>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--muted);">No shoots published yet. Use the form above to add your first shoot.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

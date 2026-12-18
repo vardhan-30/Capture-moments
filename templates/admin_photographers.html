@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Manage Photographers — Admin Studio{% endblock %}
+
+{% block content %}
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy);">Admin Studio</span>
+          <h1 class="section-title" style="color: var(--burgundy);">Photographer Profiles</h1>
+          <p class="section-sub">Create new studio profiles, edit portfolios, and manage email alert subscriptions.</p>
+        </div>
+        <a href="{{ url_for('admin_photographer_new') }}" class="btn btn-primary">Add Photographer</a>
+      </div>
+
+      <div class="admin-subnav">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-sm">Overview</a>
+        <a href="{{ url_for('admin_photographers') }}" class="btn btn-primary btn-sm">Photographers</a>
+        <a href="{{ url_for('admin_schedule') }}" class="btn btn-outline btn-sm">Schedule & Slots</a>
+        <a href="{{ url_for('admin_reservations') }}" class="btn btn-outline btn-sm">Reservations</a>
+      </div>
+
+      <div class="booking-list">
+        {% for p in photographers %}
+          <article class="booking-item">
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+              <img
+                src="{{ p.cover_image }}"
+                alt="{{ p.name }}"
+                style="width: 76px; height: 92px; object-fit: cover; border-radius: var(--radius-sm);"
+              />
+              <div>
+                <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+                  <strong style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--burgundy);">
+                    {{ p.name }}
+                  </strong>
+                  {% if p.is_active %}
+                    <span class="status-badge status-available">Active</span>
+                  {% else %}
+                    <span class="status-badge status-blocked">Hidden</span>
+                  {% endif %}
+                  <span class="pill">SNS: {{ p.sns_subscription_status }}</span>
+                </div>
+                <div>{{ p.city }} · {{ p.session_rate }} · {{ p.email }}</div>
+                <div class="slot-date-label">{{ p.specialties | join(', ') }}</div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <a href="{{ url_for('admin_photographer_edit', photographer_id=p.photographer_id) }}" class="btn btn-outline btn-sm">
+                Edit Profile
+              </a>
+              <a href="{{ url_for('admin_schedule', photographer_id=p.photographer_id) }}" class="btn btn-primary btn-sm">
+                Schedule
+              </a>
+              <form method="post" action="{{ url_for('admin_photographer_sns_subscribe', photographer_id=p.photographer_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline btn-sm">SNS Invite</button>
+              </form>
+              <form method="post" action="{{ url_for('admin_photographer_sns_check', photographer_id=p.photographer_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline btn-sm">Check SNS</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

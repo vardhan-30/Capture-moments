@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Sign In — CaptureMoments{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container">
+      <div class="surface-card form-card">
+        <span class="eyebrow" style="color: var(--burgundy);">Welcome Back</span>
+        <h1 style="font-size: 2.1rem; color: var(--burgundy); margin-bottom: 0.45rem;">
+          Sign In
+        </h1>
+        <p style="color: var(--ink-muted); margin-bottom: 1.5rem;">
+          Access your reservations, confirm sessions, or manage the studio schedule.
+        </p>
+
+        <form method="post" action="{{ url_for('login') }}" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="next" value="{{ next_url }}" />
+
+          <div class="field">
+            <label for="email">Email Address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value="{{ email | default('') }}"
+              required
+              autocomplete="username"
+              autofocus
+            />
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                required
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                aria-label="Show password"
+                aria-pressed="false"
+                onclick="const inp=document.getElementById('password'); const show=inp.type==='password'; inp.type=show?'text':'password'; this.textContent=show?'Hide':'Show'; this.setAttribute('aria-pressed', show);"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </form>
+
+        <p style="margin-top: 1.25rem; font-size: 0.94rem;">
+          New to CaptureMoments?
+          <a href="{{ url_for('register', next=next_url) }}">Create a client account</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+{% endblock %}

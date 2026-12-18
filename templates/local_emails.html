@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Simulated Local Email Log — CaptureMoments{% endblock %}
+
+{% block content %}
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy);">Local Mode Only</span>
+          <h1 class="section-title" style="color: var(--burgundy);">Simulated Email Outbox</h1>
+          <p class="section-sub">
+            Because you are running locally without an AWS account, emails are simulated and recorded here instead of sending through Amazon SNS. Each booking targets only the booked client and photographer.
+          </p>
+        </div>
+      </div>
+
+      {% if emails %}
+        <div class="booking-list">
+          {% for email in emails %}
+            <article class="surface-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.6rem;">
+                <div>
+                  <span class="status-badge status-simulated">SIMULATED EMAIL (LOCAL MODE)</span>
+                  <span class="pill">{{ email.recipient_role | title }}</span>
+                </div>
+                <span class="slot-date-label">{{ email.created_at[:19] }} UTC</span>
+              </div>
+              <div style="font-weight: 600;">To: {{ email.recipient_email }}</div>
+              <div style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--burgundy); margin: 0.35rem 0;">
+                {{ email.subject }}
+              </div>
+              <pre style="white-space: pre-wrap; font-family: inherit; background: var(--cream-soft); padding: 0.85rem; border-radius: var(--radius-sm); margin: 0.6rem 0 0;">{{ email.body }}</pre>
+
+              {% if email.email_kind == 'subscription_confirmation' %}
+                <form method="post" action="{{ url_for('local_confirm_email') }}" style="margin-top: 0.85rem;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="email" value="{{ email.recipient_email }}" />
+                  <input type="hidden" name="role" value="{{ email.recipient_role }}" />
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    Simulate Clicking “Confirm Subscription”
+                  </button>
+                </form>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <h3>No simulated emails yet</h3>
+          <p>Register a client account or confirm a booking to inspect simulated emails here.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

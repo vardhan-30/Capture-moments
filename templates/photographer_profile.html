@@ -1,0 +1,635 @@
+{% extends "base.html" %}
+{% from "_macros.html" import photographer_avatar %}
+{% block title %}{{ photographer.name }} — CaptureMoments{% endblock %}
+
+{% block content %}
+  <!-- 1. Opening Portrait & Introduction -->
+  <section class="profile-banner">
+    <div class="container">
+      {% if is_owner and not photographer.is_active %}
+        <div class="flash flash-info" style="margin-bottom: 1.25rem;">
+          <strong>Draft Preview:</strong> Your portfolio is currently hidden from Explore. Publish it from your
+          <a href="{{ url_for('studio_profile') }}">Photographer Studio</a> when ready.
+        </div>
+      {% endif %}
+
+      <div class="profile-header-grid">
+        <div class="profile-portrait">
+          {% if photographer.cover_image %}
+            <img
+              src="{{ photographer.cover_image }}"
+              alt="Portrait of {{ photographer.name }}"
+              style="object-position: center 20%;"
+            />
+          {% else %}
+            {{ photographer_avatar(photographer) }}
+          {% endif %}
+        </div>
+
+        <div>
+          <span class="eyebrow">
+            {{ photographer.city }} · {{ photographer.experience_years or 5 }} yrs experience · {{ photographer.session_rate }}
+          </span>
+          <h1 style="font-size: clamp(2.15rem, 4vw, 3.35rem); margin-bottom: 0.75rem;">
+            {{ photographer.name }}
+          </h1>
+          <p style="font-size: 1.12rem; margin-bottom: 0.85rem; opacity: 0.96;">
+            {{ photographer.tagline }}
+          </p>
+          <p style="max-width: 42rem; opacity: 0.88; margin-bottom: 1.35rem;">
+            {{ photographer.bio }}
+          </p>
+          <div class="pill-row" style="margin-bottom: 1.4rem;">
+            {% for sp in photographer.specialties %}
+              <span class="pill" style="background: rgba(244, 241, 234, 0.16); color: #F4F1EA; border-color: rgba(244, 241, 234, 0.32);">
+                {{ sp }}
+              </span>
+            {% endfor %}
+            <span class="pill" style="background: rgba(244, 241, 234, 0.16); color: #F4F1EA; border-color: rgba(244, 241, 234, 0.32);">
+              {{ photographer.session_duration_minutes }} min session
+            </span>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+            {% if all_open_count > 0 %}
+              <a href="#availability" class="btn btn-cream">
+                Check availability ({{ all_open_count }} open)
+              </a>
+            {% else %}
+              <span class="status-badge status-blocked" style="font-size: 0.9rem; padding: 0.45rem 0.95rem;">
+                No sessions currently available
+              </span>
+            {% endif %}
+            <a href="#selected-work-gallery" class="btn btn-outline-cream">
+              Selected Work
+            </a>
+          </div>
+
+          {% if photographer.public_email or photographer.public_phone %}
+            <div class="public-contact-bar">
+              {% if photographer.public_email %}
+                <a href="mailto:{{ photographer.public_email }}" class="public-contact-link">
+                  Email: {{ photographer.public_email }}
+                </a>
+              {% endif %}
+              {% if photographer.public_phone %}
+                <a href="tel:{{ photographer.public_phone | replace(' ', '') }}" class="public-contact-link">
+                  Call: {{ photographer.public_phone }}
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Latest Shoot -->
+  <section class="section-tight">
+    <div class="container">
+      {% if latest_shoot %}
+        <div class="shoot-feature-card">
+          <div class="shoot-feature-media">
+            <img src="{{ latest_shoot.cover_image }}" alt="{{ latest_shoot.title }}" />
+          </div>
+          <div class="shoot-feature-body">
+            <div class="pill-row" style="margin-bottom: 0.55rem;">
+              <span class="pill pill-active">Latest Shoot</span>
+              {% if same_latest_and_highlight %}
+                <span class="pill">Career Highlight</span>
+              {% endif %}
+            </div>
+            <h2 class="section-title" style="color: var(--burgundy); font-size: clamp(1.7rem, 3vw, 2.35rem);">
+              {{ latest_shoot.title }}
+            </h2>
+            <p class="slot-date-label" style="margin-bottom: 0.75rem;">
+              {{ latest_shoot.shoot_date | human_date }} · {{ latest_shoot.location }}
+            </p>
+            <p style="margin-bottom: 0.85rem;">{{ latest_shoot.story }}</p>
+            {% if same_latest_and_highlight and photographer.career_highlight_reason %}
+              <p class="field-help" style="font-style: italic; margin-bottom: 1rem;">
+                Why chosen as Career Highlight: “{{ photographer.career_highlight_reason }}”
+              </p>
+            {% endif %}
+
+            {% if latest_shoot.samples %}
+              <div class="shoot-samples-strip">
+                {% for s in latest_shoot.samples %}
+                  <figure class="shoot-sample-item">
+                    <img src="{{ s.url }}" alt="{{ s.caption }}" />
+                    <figcaption>
+                      {{ s.caption }}{% if s.credit %} · <span>{{ s.credit }}</span>{% endif %}
+                    </figcaption>
+                  </figure>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <span class="eyebrow" style="color: var(--burgundy); margin-bottom: 0.25rem;">Latest Shoot</span>
+          <h2 style="color: var(--burgundy); margin-bottom: 0.4rem;">No published shoots yet</h2>
+          <p style="margin: 0; color: var(--ink-muted);">
+            {{ photographer.name }} has not published a shoot story yet. You can still view open session dates below.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- 3. Career Highlight / Best Shoot (deduplicated if same as Latest Shoot) -->
+  {% if career_highlight and not same_latest_and_highlight %}
+    <section class="section-tight" style="padding-top: 0.5rem;">
+      <div class="container">
+        <div class="highlight-editorial-card">
+          <div class="highlight-editorial-copy">
+            <span class="eyebrow" style="color: var(--cream-soft); margin-bottom: 0.35rem;">
+              Career Highlight · Best Shoot
+            </span>
+            <h2 style="font-size: clamp(1.85rem, 3.2vw, 2.55rem); color: var(--cream); margin-bottom: 0.45rem;">
+              {{ career_highlight.title }}
+            </h2>
+            <p style="color: var(--cream-soft); font-size: 0.94rem; margin-bottom: 0.85rem;">
+              {{ career_highlight.shoot_date | human_date }} · {{ career_highlight.location }}
+            </p>
+            <p style="color: var(--cream); margin-bottom: 0.85rem;">
+              {{ career_highlight.story }}
+            </p>
+            {% if photographer.career_highlight_reason %}
+              <blockquote class="highlight-reason">
+                “{{ photographer.career_highlight_reason }}”
+              </blockquote>
+            {% endif %}
+
+            {% if career_highlight.samples %}
+              <div class="shoot-samples-strip" style="margin-top: 1.15rem;">
+                {% for s in career_highlight.samples %}
+                  <figure class="shoot-sample-item" style="background: rgba(255,240,220,0.08); border-color: var(--border-cream);">
+                    <img src="{{ s.url }}" alt="{{ s.caption }}" />
+                    <figcaption style="color: var(--cream-soft);">
+                      {{ s.caption }}{% if s.credit %} · <span>{{ s.credit }}</span>{% endif %}
+                    </figcaption>
+                  </figure>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+          <div class="highlight-editorial-photo">
+            <img src="{{ career_highlight.cover_image }}" alt="{{ career_highlight.title }}" />
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- 4. Selected Work (3D Depth Gallery) -->
+  <section id="selected-work-gallery" class="section-tight" style="padding-top: 0.5rem;">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" style="color: var(--burgundy); margin-bottom: 0.35rem;">Portfolio</span>
+          <h2 class="section-title">Selected Work</h2>
+          <p class="section-sub">
+            Select a thumbnail or swipe to browse {{ photographer.name }}’s portfolio. Tap the main photo to view full size.
+          </p>
+        </div>
+        {% if photographer.portfolio_images %}
+          <div id="selected-work-counter" class="gallery-counter" aria-live="polite">
+            1 / {{ photographer.portfolio_images | length }}
+          </div>
+        {% endif %}
+      </div>
+
+      {% if photographer.portfolio_images %}
+        {% set first_item = photographer.portfolio_images[0] %}
+        <div class="gallery-shell">
+          <div id="selected-work-stage" class="gallery-stage">
+            <div id="selected-work-tilt" class="gallery-stage-tilt">
+              <img
+                id="selected-work-main-img"
+                src="{{ first_item.url }}"
+                alt="{{ first_item.caption or ('Selected work by ' ~ photographer.name) }}"
+              />
+            </div>
+
+            {% if photographer.portfolio_images | length > 1 %}
+              <button type="button" class="gallery-nav gallery-nav-prev" aria-label="Previous photo">
+                &#8592;
+              </button>
+              <button type="button" class="gallery-nav gallery-nav-next" aria-label="Next photo">
+                &#8594;
+              </button>
+            {% endif %}
+          </div>
+
+          <div class="gallery-caption-bar">
+            <div class="gallery-caption-copy">
+              <p id="selected-work-caption" class="gallery-caption-text">
+                {{ first_item.caption or ('Selected work by ' ~ photographer.name) }}
+              </p>
+              <div class="gallery-meta-row">
+                <span id="selected-work-credit" class="gallery-meta-item" {% if not first_item.credit %}hidden{% endif %}>
+                  {{ first_item.credit or '' }}
+                </span>
+                <span id="selected-work-shot-with" class="pill" {% if not first_item.shot_with %}hidden{% endif %}>
+                  {% if first_item.shot_with %}Shot with {{ first_item.shot_with }}{% endif %}
+                </span>
+              </div>
+            </div>
+            <button type="button" id="selected-work-open-btn" class="btn btn-outline btn-sm">
+              Open full size
+            </button>
+          </div>
+
+          <div class="gallery-thumbs" role="tablist" aria-label="Selected work thumbnails">
+            {% for item in photographer.portfolio_images %}
+              <button
+                type="button"
+                role="tab"
+                class="gallery-thumb {% if loop.first %}is-active{% endif %}"
+                data-index="{{ loop.index0 }}"
+                aria-selected="{{ 'true' if loop.first else 'false' }}"
+                aria-label="View photo {{ loop.index }}: {{ item.caption or ('Selected work ' ~ loop.index) }}"
+              >
+                <img src="{{ item.url }}" alt="{{ item.caption or ('Thumbnail ' ~ loop.index) }}" />
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <script type="application/json" id="selected-work-data">{{ photographer.portfolio_images | tojson }}</script>
+
+        <div id="gallery-lightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+          <div class="lightbox-panel">
+            <div class="lightbox-top">
+              <span id="lightbox-counter" class="lightbox-counter">1 / {{ photographer.portfolio_images | length }}</span>
+              <button type="button" id="lightbox-close" class="btn btn-cream btn-sm" aria-label="Close full-size image">
+                Close (Esc)
+              </button>
+            </div>
+            <div class="lightbox-media-wrap">
+              {% if photographer.portfolio_images | length > 1 %}
+                <button type="button" id="lightbox-prev" class="lightbox-arrow lightbox-arrow-prev" aria-label="Previous photo">
+                  &#8592;
+                </button>
+              {% endif %}
+              <img id="lightbox-img" src="{{ first_item.url }}" alt="{{ first_item.caption or 'Full-size portfolio photograph' }}" />
+              {% if photographer.portfolio_images | length > 1 %}
+                <button type="button" id="lightbox-next" class="lightbox-arrow lightbox-arrow-next" aria-label="Next photo">
+                  &#8594;
+                </button>
+              {% endif %}
+            </div>
+            <div class="lightbox-footer">
+              <p id="lightbox-caption" class="lightbox-caption">{{ first_item.caption }}</p>
+              <p id="lightbox-meta" class="lightbox-meta" {% if not first_item.credit and not first_item.shot_with %}hidden{% endif %}>
+                {{ first_item.credit or '' }}
+              </p>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <h3 style="color: var(--burgundy); margin-bottom: 0.4rem;">Portfolio photos coming soon</h3>
+          <p style="margin: 0; color: var(--ink-muted);">
+            No portfolio photos have been added for {{ photographer.name }} yet. Open dates and session booking below remain available.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- 5. Equipment (with Genuine 360° Interactive Viewer) -->
+  <section id="equipment-section" class="section-tight" style="padding-top: 0.5rem;">
+    <div class="container">
+      <div class="gear-card" aria-labelledby="equipment-heading">
+        <div class="gear-card-head">
+          <div>
+            <span class="eyebrow" style="color: var(--burgundy); margin-bottom: 0.35rem;">Camera &amp; Lenses</span>
+            <h2 id="equipment-heading" class="section-title" style="color: var(--burgundy); font-size: clamp(1.45rem, 2.5vw, 1.9rem);">
+              Photography Equipment
+            </h2>
+          </div>
+        </div>
+
+        {% if equipment %}
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-top: 1rem;">
+            {% for item in equipment %}
+              <article style="padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border-warm); background: var(--cream-light); display: flex; flex-direction: column; gap: 0.5rem;">
+                <span class="gear-label">{{ item.kind | title }}</span>
+                <strong class="gear-value" style="font-size: 1.15rem;">{{ item.model }}</strong>
+                {% if item.specs %}
+                  <p style="margin: 0; font-size: 0.9rem; font-weight: 500; color: var(--ink-muted);">{{ item.specs }}</p>
+                {% endif %}
+                {% if item.usage %}
+                  <p style="margin: 0.25rem 0 0; font-size: 0.92rem;">{{ item.usage }}</p>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="gear-note" style="margin-top: 0.25rem;">
+            Equipment details have not been listed for {{ photographer.name }} yet. You can still view open session dates below.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Availability & Booking -->
+  <!-- Verified Customer Reviews -->
+  <section id="reviews" class="section-tight" style="padding-top: 0;">
+    <div class="container">
+      <div class="surface-card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+          <div>
+            <span class="eyebrow" style="color: var(--burgundy);">Verified Feedback</span>
+            <h2 class="section-title" style="font-size: 1.75rem; margin: 0;">Customer Reviews</h2>
+          </div>
+          <span style="font-weight: 600; color: var(--ink);">{{ rating_summary.label }}</span>
+        </div>
+        {% if reviews %}
+          <div style="display: grid; gap: 1rem;">
+            {% for rev in reviews %}
+              <article style="padding: 1rem; border-radius: 10px; border: 1px solid var(--border-warm); background: var(--cream-light);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
+                  <strong>{{ rev.client_name }}</strong>
+                  <span style="font-size: 0.82rem; color: var(--ink-muted);">
+                    {{ rev.rating }} / 5 · Verified booking · {{ rev.created_at[:10] }}
+                  </span>
+                </div>
+                <p style="margin: 0;">{{ rev.comment }}</p>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: var(--ink-muted); margin: 0;">No reviews yet. Reviews appear here after a customer completes a verified booking.</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section id="availability" class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Available Dates &amp; Session Times</h2>
+          <p class="section-sub">
+            {% if all_open_count > 0 %}
+              Select a date below or tap one of the open dates to reserve your time slot. All times shown in <strong>{{ studio_timezone }}</strong>.
+            {% else %}
+              No sessions currently available for {{ photographer.name }}. Portfolio and contact details remain open above.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if all_open_count > 0 %}
+        <div class="schedule-layout">
+          <div class="surface-card">
+            <h3 style="margin-bottom: 0.75rem; color: var(--burgundy);">Choose a Date</h3>
+            <form method="get" action="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id) }}" class="form-grid">
+              <div class="field">
+                <label for="date-picker">Pick any date</label>
+                <input
+                  type="date"
+                  id="date-picker"
+                  name="date"
+                  min="{{ today_str }}"
+                  value="{{ selected_date }}"
+                  onchange="this.form.submit()"
+                />
+              </div>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-primary btn-sm">Check Date</button>
+                {% if selected_date %}
+                  <a
+                    href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id) }}#availability"
+                    class="btn btn-outline btn-sm"
+                  >
+                    Show All ({{ all_open_count }})
+                  </a>
+                {% endif %}
+              </div>
+            </form>
+
+            {% if earliest_slot %}
+              <div style="margin-top: 1rem; padding: 0.75rem 0.9rem; border-radius: 10px; background: var(--cream-light); border: 1px solid var(--border-warm); font-size: 0.88rem;">
+                <strong>Earliest bookable session:</strong> {{ earliest_slot.slot_date | human_date }} · {{ earliest_slot.start_time | human_time }} (IST)
+              </div>
+            {% endif %}
+
+            {% if equipment %}
+              <div style="margin-top: 1rem;">
+                <label for="bookingKitSelect" style="font-size: 0.86rem; font-weight: 600; color: var(--ink-muted); display: block; margin-bottom: 0.35rem;">
+                  Choose camera or kit
+                </label>
+                <select id="bookingKitSelect" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid var(--border-warm); background: #fff; color: var(--ink);">
+                  {% for item in equipment %}
+                    <option value="{{ item.model }}" {% if loop.first %}selected{% endif %}>{{ item.model }}{% if item.specs %} — {{ item.specs }}{% endif %}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            <p class="field-help" style="margin-top: 0.85rem;">
+              Sessions must be booked at least 7 days in advance.
+            </p>
+
+            <div id="cmCalendar" style="margin-top: 1rem; border: 1px solid var(--border-warm); border-radius: 12px; padding: 0.9rem; background: var(--cream-light);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+                <button type="button" id="cmCalPrev" class="btn btn-outline btn-sm" aria-label="Previous month">&larr;</button>
+                <strong id="cmCalMonthLabel" style="font-size: 0.95rem;"></strong>
+                <button type="button" id="cmCalNext" class="btn btn-outline btn-sm" aria-label="Next month">&rarr;</button>
+              </div>
+              <div id="cmCalGrid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25rem; text-align: center; font-size: 0.82rem;"></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.65rem; font-size: 0.75rem; color: var(--ink-muted);">
+                <span><strong style="color: var(--ink);">●</strong> Available</span>
+                <span><strong>○</strong> 7-day cutoff</span>
+                <span><strong>×</strong> Booked</span>
+              </div>
+            </div>
+
+            {% if available_dates %}
+              <div style="margin-top: 1.1rem;">
+                <div style="font-size: 0.86rem; font-weight: 600; color: var(--ink-muted);">
+                  Available dates:
+                </div>
+                <div class="date-chip-grid">
+                  {% for d in available_dates %}
+                    <a
+                      href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id, date=d.date) }}#availability"
+                      class="pill {% if selected_date == d.date %}pill-active{% endif %}"
+                    >
+                      {{ d.date | human_date }} ({{ d.count }})
+                    </a>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+
+            {% if cutoff_dates %}
+              <div style="margin-top: 0.85rem; font-size: 0.82rem; color: var(--ink-muted);">
+                <strong>Inside 7-day cutoff:</strong> {{ cutoff_dates | join(', ') }}
+              </div>
+            {% endif %}
+          </div>
+
+          <div>
+            {% if slots %}
+              <div class="slot-list">
+                {% for slot in slots %}
+                  <div class="slot-card">
+                    <div>
+                      <div class="slot-date-label">{{ slot.slot_date | human_date }}</div>
+                      <div class="slot-time">
+                        {{ slot.start_time | human_time }} – {{ slot.end_time | human_time }}
+                      </div>
+                      {% if slot.notes %}
+                        <div class="field-help">{{ slot.notes }}</div>
+                      {% endif %}
+                    </div>
+                    <div>
+                      <a
+                        href="{{ url_for('book_session', photographer_id=photographer.photographer_id, slot_id=slot.slot_id) }}"
+                        class="btn btn-primary select-session-link"
+                        data-base-href="{{ url_for('book_session', photographer_id=photographer.photographer_id, slot_id=slot.slot_id) }}"
+                      >
+                        Select This Session
+                      </a>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="surface-card">
+                <h3>No open slots {% if selected_date %}on {{ selected_date | human_date }}{% else %}scheduled right now{% endif %}</h3>
+                <p>
+                  {% if selected_date and available_dates %}
+                    Try selecting one of the open dates on the left, or view all upcoming sessions.
+                  {% else %}
+                    Please check back soon or browse our other photographers.
+                  {% endif %}
+                </p>
+                {% if selected_date %}
+                  <a
+                    href="{{ url_for('photographer_profile', photographer_id=photographer.photographer_id) }}#availability"
+                    class="btn btn-outline"
+                  >
+                    View All Available Dates
+                  </a>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="surface-card">
+          <h3 style="color: var(--burgundy); margin-bottom: 0.45rem;">No sessions currently available</h3>
+          <p style="margin-bottom: 1rem;">
+            {{ photographer.name }}’s calendar has no open slots right now. Portfolio work and studio contact details remain open above, and booking will return as soon as new dates are added.
+          </p>
+          <a href="{{ url_for('explore') }}" class="btn btn-outline">Explore Photographers with Open Slots</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% include "_profile_gallery_js.html" %}
+  <script>
+    (function () {
+      var sel = document.getElementById("bookingKitSelect");
+      var links = document.querySelectorAll(".select-session-link");
+      if (sel && links.length) {
+        function syncKit() {
+          var val = sel.value || "";
+          links.forEach(function (a) {
+            var base = a.getAttribute("data-base-href") || a.href;
+            a.href = val ? base + "?selected_equipment=" + encodeURIComponent(val) : base;
+          });
+        }
+        sel.addEventListener("change", syncKit);
+        syncKit();
+      }
+
+      var calGrid = document.getElementById("cmCalGrid");
+      var monthLabel = document.getElementById("cmCalMonthLabel");
+      var prevBtn = document.getElementById("cmCalPrev");
+      var nextBtn = document.getElementById("cmCalNext");
+      if (!calGrid || !monthLabel) return;
+
+      var availSet = new Set({{ available_dates | map(attribute='date') | list | tojson }});
+      var cutoffSet = new Set({{ cutoff_dates | default([]) | tojson }});
+      var bookedSet = new Set({{ booked_dates | default([]) | tojson }});
+      var selectedDate = {{ selected_date | tojson }};
+      var initialDateStr = selectedDate || {{ (earliest_slot.slot_date if earliest_slot else today_str) | tojson }};
+      var parts = initialDateStr.split("-");
+      var viewYear = parseInt(parts[0], 10);
+      var viewMonth = parseInt(parts[1], 10) - 1;
+      var baseUrl = {{ url_for('photographer_profile', photographer_id=photographer.photographer_id) | tojson }};
+
+      function renderCal() {
+        var first = new Date(viewYear, viewMonth, 1);
+        var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        var startDay = first.getDay();
+        monthLabel.textContent = first.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+        calGrid.innerHTML = "";
+        ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].forEach(function (d) {
+          var h = document.createElement("div");
+          h.textContent = d;
+          h.style.fontWeight = "600";
+          h.style.color = "var(--ink-muted)";
+          calGrid.appendChild(h);
+        });
+        for (var i = 0; i < startDay; i++) {
+          calGrid.appendChild(document.createElement("div"));
+        }
+        for (var day = 1; day <= daysInMonth; day++) {
+          var mm = String(viewMonth + 1).padStart(2, "0");
+          var dd = String(day).padStart(2, "0");
+          var iso = viewYear + "-" + mm + "-" + dd;
+          var isAvail = availSet.has(iso);
+          var isSel = selectedDate === iso;
+          var isCutoff = cutoffSet.has(iso);
+          var isBooked = bookedSet.has(iso);
+          var el = document.createElement(isAvail ? "a" : "span");
+          el.textContent = String(day);
+          el.style.padding = "0.35rem 0";
+          el.style.borderRadius = "6px";
+          el.style.display = "block";
+          el.style.textDecoration = "none";
+          if (isSel) {
+            el.style.background = "#141B2D";
+            el.style.color = "#F4F1EA";
+            el.style.fontWeight = "700";
+          } else if (isAvail) {
+            el.href = baseUrl + "?date=" + iso + "#availability";
+            el.style.background = "rgba(20, 27, 45, 0.1)";
+            el.style.color = "#141B2D";
+            el.style.fontWeight = "600";
+          } else if (isCutoff || isBooked) {
+            el.style.color = "var(--ink-muted)";
+            el.style.opacity = "0.55";
+            el.title = isBooked ? "Fully booked" : "Within 7-day cutoff";
+          } else {
+            el.style.color = "var(--ink-muted)";
+            el.style.opacity = "0.35";
+          }
+          calGrid.appendChild(el);
+        }
+      }
+      if (prevBtn) prevBtn.addEventListener("click", function () {
+        viewMonth -= 1;
+        if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+        renderCal();
+      });
+      if (nextBtn) nextBtn.addEventListener("click", function () {
+        viewMonth += 1;
+        if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+        renderCal();
+      });
+      renderCal();
+    })();
+  </script>
+{% endblock %}
